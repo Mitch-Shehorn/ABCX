@@ -10,7 +10,8 @@
 <title>A/B/C + X</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="A/B/C + X">
 <style>
 @font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
@@ -148,7 +149,8 @@ textarea{width:100%;min-height:90px;border-radius:12px;border:1px solid var(--li
 .timer .tt{font-family:Mono,monospace;font-weight:700;font-size:28px;line-height:1}
 .timer .tl{font-family:Mono,monospace;font-size:11px;letter-spacing:.08em;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .timer button{min-height:44px;padding:0 14px;border-radius:10px;background:rgba(127,127,127,.22);font-weight:700;font-size:14px;color:inherit}
-.timer.go .in{background:var(--acc);color:#fff}
+.timer.go .in{background:var(--acc);color:#fff;animation:pulse 1s ease-in-out 3}
+@keyframes pulse{50%{transform:scale(1.04)}}
 
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40}
@@ -268,6 +270,8 @@ let UI = {tab: S.active ? "today" : "today", hist:"sessions", sheet:null, focus:
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const U = () => S.settings.unit;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const IOS_SAFARI = IOS && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
 const rnd = w => { const r = S.settings.round || 5; return Math.round(w / r) * r; };
 const fmtW = w => w == null || w === "" ? "—" : (+w % 1 ? (+w).toFixed(1).replace(/\.0$/,"") : String(+w));
 const firstNum = s => { const m = String(s).match(/\d+/); return m ? +m[0] : null; };
@@ -385,6 +389,15 @@ function drawTimer() {
     <button data-a="t30">+30s</button><button data-a="tskip">${left > 0 ? "Skip" : "OK"}</button></div>`;
 }
 
+function unlockAudio() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0);
+  } catch(e) {}
+}
+document.addEventListener("touchend", unlockAudio, {once:true, passive:true});
+document.addEventListener("click", unlockAudio, {once:true});
+
 /* ================= wake lock ================= */
 let lock = null;
 async function wake(on) {
@@ -411,7 +424,13 @@ function viewToday() {
     return `<div class="lift"><span class="nm">${LIFTS[k]}</span><span class="nx">${S.lifts[k].top ? fmtW(S.lifts[k].top) + `<span class="muted small"> ${U()}</span>` : "—"}</span><span class="ls">${lt}${miss}</span></div>`;
   }).join("");
   const unsaved = S.sessions.length - (S.exportedCount || 0);
-  const installHint = !isStandalone() && !S.hideInstall ? `<div class="hint"><b>Install on your phone</b><div class="muted" style="margin-top:4px">In Chrome, tap ⋮ → <b style="color:var(--ink)">Add to Home screen</b> or <b style="color:var(--ink)">Install app</b>. It opens full screen and works offline.</div>
+  const shareIcon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg>`;
+  const steps = IOS
+    ? (IOS_SAFARI
+      ? `Tap the <b style="color:var(--ink)">Share</b> button ${shareIcon} at the bottom of Safari, then <b style="color:var(--ink)">Add to Home Screen</b>. It gets its own icon, opens full screen and works offline.`
+      : `Tap the <b style="color:var(--ink)">Share</b> button ${shareIcon}, then <b style="color:var(--ink)">Add to Home Screen</b>. If you don't see it, open this page in <b style="color:var(--ink)">Safari</b> and do it there.`)
+    : `In Chrome, tap ⋮ → <b style="color:var(--ink)">Add to Home screen</b> or <b style="color:var(--ink)">Install app</b>. It opens full screen and works offline.`;
+  const installHint = !isStandalone() && !S.hideInstall ? `<div class="hint"><b>Install on your phone</b><div class="muted" style="margin-top:4px">${steps}</div>
     <div class="row" style="margin-top:10px">${deferredPrompt ? `<button class="btn sm pri" data-a="install">Install app</button>` : ""}<button class="btn sm ghost" data-a="hideInstall">Got it</button></div></div>` : "";
   return `${installHint}
   <div class="card next">
@@ -610,10 +629,10 @@ function viewSettings() {
     <div class="set-row"><div class="t">Units</div><div class="seg"><button data-a="unit" data-v="lb" class="${st.unit === "lb" ? "on" : ""}" style="padding:0 12px">lb</button><button data-a="unit" data-v="kg" class="${st.unit === "kg" ? "on" : ""}" style="padding:0 12px">kg</button></div></div>
     <div class="set-row"><div class="t">Bar weight</div><input class="num" data-set="bar" inputmode="decimal" value="${st.bar}"></div>
     <div class="set-row"><div class="t">Round weights to</div><input class="num" data-set="round" inputmode="decimal" value="${st.round}"></div>
-    ${tog("sound","Rest timer beep")}${tog("vibrate","Rest timer vibrate")}${tog("wake","Keep screen on","during a session")}
+    ${tog("sound","Rest timer beep")}${IOS ? "" : tog("vibrate","Rest timer vibrate")}${tog("wake","Keep screen on","during a session")}
     <div class="set-row"><div class="t">Theme</div><div class="seg"><button data-a="theme" data-v="dark" class="${st.theme === "dark" ? "on" : ""}" style="padding:0 10px">Dark</button><button data-a="theme" data-v="light" class="${st.theme === "light" ? "on" : ""}" style="padding:0 10px">Light</button></div></div></div>
   <div class="card"><div class="lbl" style="margin-bottom:6px">Your data</div>
-    <p class="small muted" style="margin-bottom:10px">Everything is stored on this phone only. Back up now and then. The file can restore your log on a new phone.</p>
+    <p class="small muted" style="margin-bottom:10px">Everything is stored on this phone only. Back up now and then. The file can restore your log on a new phone.${IOS ? " On iPhone, choose <b>Save to Files</b> when the share sheet opens." : ""}</p>
     <div class="row" style="flex-wrap:wrap"><button class="btn" data-a="export">Back up (download)</button><button class="btn ghost" data-a="import">Restore…</button></div>
     <div class="small muted" style="margin-top:8px">${S.sessions.length} sessions logged${S.exportedAt ? ` · last backup ${dstr(S.exportedAt)}` : ""}</div>
     <div class="hr"></div><button class="btn ghost sm" data-a="reset" style="color:var(--acc)">Erase everything…</button></div>
@@ -700,7 +719,7 @@ function recomputePrimary(top) {
 
 const ACT = {
   tab: el => { UI.tab = el.dataset.t; UI.sheet = null; render(); scrollTo(0,0); },
-  start: el => { actx = actx || (window.AudioContext ? new AudioContext() : null); if (S.active) return; startSession(el.dataset.l); },
+  start: el => { unlockAudio(); if (S.active) return; startSession(el.dataset.l); },
   pickLetter: () => openSheet(`<h2>Choose the next workout</h2><p class="muted small">Overrides the sequence. After it, the sequence carries on from the letter you choose.</p>
     <div class="acts">${["A","B","C"].map(l => `<button class="btn big ${l === S.next ? "pri" : ""}" data-a="setNext" data-v="${l}" data-close="1">${l} · ${WORKOUTS[l].name}</button>`).join("")}</div>`),
   setNext: el => { S.next = el.dataset.v; save(); if (el.dataset.close) UI.sheet = null; render(); },
@@ -771,10 +790,20 @@ const ACT = {
 document.addEventListener("click", e => { const el = e.target.closest("[data-a]"); if (!el || el.disabled) return; const f = ACT[el.dataset.a]; if (f) { e.preventDefault(); f(el, e); } });
 
 /* ================= backup ================= */
-function doExport() {
+async function doExport() {
   const data = JSON.stringify({app:"abcx", exported:new Date().toISOString(), state:{...S, active:null}}, null, 1);
-  const blob = new Blob([data], {type:"application/json"}), a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = `abcx-backup-${new Date().toISOString().slice(0,10)}.json`;
+  const name = `abcx-backup-${new Date().toISOString().slice(0,10)}.json`;
+  const blob = new Blob([data], {type:"application/json"});
+  if (IOS) {
+    try { const file = new File([blob], name, {type:"application/json"});
+      if (navigator.canShare && navigator.canShare({files:[file]})) {
+        await navigator.share({files:[file], title:"A/B/C + X backup"});
+        S.exportedAt = Date.now(); S.exportedCount = S.sessions.length; save(); render(); toast("Backup saved"); return;
+      }
+    } catch(e) { if (e && e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   S.exportedAt = Date.now(); S.exportedCount = S.sessions.length; save(); render(); toast("Backup downloaded");
 }

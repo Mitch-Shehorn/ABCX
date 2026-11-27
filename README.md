@@ -15,9 +15,11 @@ A phone app for the A/B/C + X barbell program. It installs from Chrome, works of
 
 Open that link in **Chrome** on your Android phone. Then tap **⋮ → Install app** (or **Add to Home screen**). It gets its own icon, opens full screen, and works with no signal.
 
+**iPhone:** open the link in **Safari**, tap the **Share** button, then **Add to Home Screen**. Use it from the Home Screen icon, not a Safari tab, so iOS keeps your data. The rest timer beeps but can't vibrate on iPhone, and the beep is silent when the ring switch is set to silent.
+
 ## Your data
 
-Everything you log is stored on the phone only. Use **Settings → Back up** now and then. That saves a small file that can restore your log on a new phone.
+Everything you log is stored on the phone only. Use **Settings → Back up** now and then. That saves a small file that can restore your log on a new phone. On iPhone, pick **Save to Files** in the share sheet.
 
 ## Updating the app later
 
