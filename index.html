@@ -132,6 +132,8 @@ textarea{width:100%;min-height:90px;border-radius:12px;border:1px solid var(--li
 .qp{display:flex;flex-wrap:wrap;gap:6px}
 .qp button{min-height:40px;padding:0 13px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;font-size:14px}
 .qp button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.qp button.mine{border-style:dashed}
+.btn:disabled{opacity:.4}
 .mine{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:14px}
 .gh .plus{width:40px;height:34px;border-radius:9px;background:var(--chip);font-size:22px;font-weight:700;line-height:1;margin-left:10px}
 .more-row{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;border-top:1px solid var(--line);text-align:left;padding:6px 2px}
@@ -284,6 +286,16 @@ const COMBOS = [
   {name:"Joint Health", note:"Easy and controlled, around RPE 5–6. This is maintenance, not a workout.", items:[["Joint Health","Band Pull-Apart"],["Joint Health","External Rotation"],["Calves","Tibialis Raise"],["Quads","Spanish Squat"],["Forearms & Grip","Dead Hang"],["Lower Back","Back Extension"]]},
   {name:"Circuit Cardio", circuit:true, note:"Round-robin: one set of each, back to back, then rest 90 s. 3 rounds. The app steps through it in that order.", items:[["Conditioning","Barbell Complex"],["Conditioning","Burpees"],["Chest","Push-Up"],["Quads","Barbell Reverse Lunge"],["Core","Plank"]]},
 ];
+/* Quick picks = built-in COMBOS + the user's saved ones. Items normalize to {g, n, sets, unit, custom}. */
+const ALLPICKS = () => [...COMBOS, ...(S.myPicks || []).map(p => ({...p, mine:true}))];
+const pickItems = c => c.items.map(it => Array.isArray(it) ? {g:it[0], n:it[1], sets:it[2]} : it);
+const keyOf = (g, n) => g + "|" + n;
+function matchPick(s) {
+  const cur = s.acc.filter(a => a.g).map(a => keyOf(a.g, a.n)).sort().join("~");
+  if (!cur) return null;
+  return ALLPICKS().find(c => pickItems(c).map(i => keyOf(i.g, i.n)).sort().join("~") === cur) || null;
+}
+
 /* Swaps for A/B/C accessories, keyed by the program's default exercise. rx overrides the slot's reps when the default scheme doesn't fit. */
 const ROWS = [E("Pendlay Row","bar"), E("Seated Cable Row","cable"), E("Chest-Supported Row","DB"), E("Single-Arm DB Row","DB"), E("T-Bar Row","bar"), E("Machine Row","machine"), E("Seal Row","bar"), E("Inverted Row","BW",{bw:true})];
 const TRI = [E("Dips","BW",{bw:true,note:"add weight when easy"}), E("Close-Grip Bench","bar"), E("Skull Crusher","bar"), E("Rope Pushdown","cable"), E("Overhead Cable Extension","cable"), E("DB Overhead Extension","DB"), E("Diamond Push-Up","BW",{bw:true}), E("Tate Press","DB")];
@@ -318,7 +330,7 @@ const fresh = () => ({
   settings:{unit:"lb", bar:45, round:5, incr:{squat:5,bench:5,deadlift:10}, repTarget:3, deloadScope:"cycle",
     sound:true, vibrate:true, wake:true, theme:"dark"},
   lifts:{squat:{top:null,miss:0}, bench:{top:null,miss:0}, deadlift:{top:null,miss:0}},
-  next:"A", counts:{A:0,B:0,C:0,X:0}, sessions:[], last:{}, swaps:{}, active:null,
+  next:"A", counts:{A:0,B:0,C:0,X:0}, sessions:[], last:{}, swaps:{}, myPicks:[], active:null,
   exportedAt:0, exportedCount:0, hideInstall:false,
 });
 let S;
@@ -420,7 +432,7 @@ function outcome(s) {
 function finishSession() {
   const s = S.active; if (!s) return;
   const o = outcome(s);
-  const rec = {id:s.id, letter:s.letter, combo:s.combo || null, start:s.start, end:Date.now(), energy:s.energy, sleep:s.sleep, notes:s.notes, deload:s.deload, num:s.num, cycle:s.cycle,
+  const rec = {id:s.id, letter:s.letter, combo:(s.letter === "X" && matchPick(s)?.name) || null, start:s.start, end:Date.now(), energy:s.energy, sleep:s.sleep, notes:s.notes, deload:s.deload, num:s.num, cycle:s.cycle,
     primary: s.primary ? {lift:s.primary.lift, sets:s.primary.sets.filter(x => x.done).map(({k,w,r,rpe}) => ({k,w,r,rpe})), top:s.primary.sets[2].done ? {w:s.primary.sets[2].w, r:s.primary.sets[2].r, rpe:s.primary.sets[2].rpe} : null, outcome:o && {type:o.type, next:o.next, text:o.text}} : null,
     acc: s.acc.map(a => ({n:a.n, g:a.g, slot:a.slot, unit:a.unit, rpe:a.rpe, sets:a.sets.filter(x => x.done).map(({w,r}) => ({w,r}))})).filter(a => a.sets.length)};
   S.sessions.push(rec);
@@ -602,14 +614,16 @@ function xMenu(s) {
   const mine = s.acc.filter(a => a.g);
   const groups = new Set(mine.map(a => a.g)).size;
   const fl = n => UI.flash.has(n) ? " new" : "";
-  if (!UI.xMenu) return `<div class="card"><div class="row"><div class="sp"><div class="lbl">${s.combo ? esc(s.combo) : "Your picks"}</div><div class="counter" style="margin-top:2px">${s.acc.length} exercises · ${groups} groups</div></div><button class="btn sm" data-a="xMenu">Edit menu</button></div></div>`;
-  const combo = COMBOS.find(c => c.name === s.combo);
+  const m = matchPick(s);
+  if (!UI.xMenu) return `<div class="card"><div class="row"><div class="sp"><div class="lbl">${m ? esc(m.name) : "Your picks"}</div><div class="counter" style="margin-top:2px">${s.acc.length} exercises · ${groups} groups</div></div><button class="btn sm" data-a="xMenu">Edit menu</button></div></div>`;
+  const combo = m;
+  const canSave = !m && mine.length > 0;
   return `<div class="card">
     <h3>The X Menu</h3><div class="small muted" style="margin-top:2px">RPE 6–7 · rest 90 s–2 min · up to 2 per group · no primary lifts</div>
     <div class="lbl" style="margin:14px 0 8px">Quick picks</div>
-    <div class="qp">${COMBOS.map((c, i) => `<button data-a="combo" data-i="${i}" class="${s.combo === c.name ? "on" : ""}">${c.name}</button>`).join("")}</div>
+    <div class="qp">${ALLPICKS().map((c, i) => `<button data-a="combo" data-i="${i}" class="${m && m.name === c.name ? "on" : ""}${c.mine ? " mine" : ""}">${c.mine ? "★ " : ""}${esc(c.name)}</button>`).join("")}${canSave ? `<button class="on" data-a="savePick">+ Save as a Quick Pick?</button>` : ""}</div>
     ${mine.length || s.acc.length ? `<div class="mine">
-      <div class="row" style="margin-bottom:8px"><span class="lbl sp">Your session · ${s.acc.length}</span><button class="btn sm ghost" data-a="xClear">Clear</button></div>
+      <div class="row" style="margin-bottom:8px"><span class="lbl sp" style="white-space:nowrap">Session · ${s.acc.length}</span>${m && m.mine ? `<button class="btn sm ghost" data-a="delPick" style="margin-right:6px">Delete</button>` : ""}<button class="btn sm ghost" data-a="xClear">Clear</button></div>
       ${combo && combo.note ? `<div class="small muted" style="margin:-2px 0 8px">${esc(combo.note)}</div>` : ""}
       <div class="opts">${s.acc.map(a => a.g ? `<button class="on${fl(a.n)}" data-a="xPick" data-g="${esc(a.g)}" data-n="${esc(a.n)}">${esc(a.n)}<small>${esc(a.g)}</small> <span aria-hidden="true">×</span></button>` : `<button class="on" disabled>${esc(a.n)}</button>`).join("")}</div>
       <button class="btn pri big" data-a="xGo" style="margin-top:12px">Start logging ↓</button></div>` : `<div class="small muted" style="margin-top:10px">Tap a quick pick, or build your own from the groups below.</div>`}
@@ -780,6 +794,8 @@ function readEditor() {
 }
 document.addEventListener("input", e => {
   const s = S.active, t = e.target;
+  if (t.id === "inPick") { const v = t.value.trim(), clash = COMBOS.some(c => c.name.toLowerCase() === v.toLowerCase()), dup = (S.myPicks || []).some(p => p.name.toLowerCase() === v.toLowerCase());
+    $("#pickOk").disabled = !v || clash; $("#pickMsg").textContent = clash ? "That name is taken by a built-in pick" : dup ? "Replaces your saved pick with this name" : ""; return; }
   if (t.id === "inNotes" && s) { s.notes = t.value; save(); }
   else if (t.id === "inSleep" && s) { s.sleep = t.value === "" ? null : +t.value.replace(",", "."); save(); }
   else if ((t.id === "inW" || t.id === "inR") && s) { readEditor(); save(); }
@@ -799,7 +815,7 @@ document.addEventListener("change", e => {
   }
   save(); render(); toast("Saved");
 });
-document.addEventListener("keydown", e => { if (e.key === "Enter" && (e.target.id === "inW" || e.target.id === "inR")) { e.target.blur(); } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "inPick" && !$("#pickOk").disabled) { e.preventDefault(); ACT.savePickGo(); return; } if (e.key === "Enter" && (e.target.id === "inW" || e.target.id === "inR")) { e.target.blur(); } });
 
 function bump(field, dir) {
   const s = S.active, f = currentFocus(s); if (!f) return; readEditor(); const st = getSet(s, f);
@@ -870,12 +886,29 @@ const ACT = {
   xCustom: () => { const s = S.active, g = UI.moreG, n = ($("#inCustom").value || "").trim(); if (!n) return toast("Name it first");
     if (s.acc.filter(a => a.g === g).length >= 2) return toast("Up to 2 per group"); if (s.acc.some(a => a.g === g && a.n === n)) return;
     s.acc.push(mkAcc(xDef({n, eq:"", unit:"reps"}), {g, custom:true})); UI.flash = new Set([n]); save(); render(); moreSheet(); },
-  combo: el => { const s = S.active, c = COMBOS[+el.dataset.i];
+  combo: el => { const s = S.active, c = ALLPICKS()[+el.dataset.i]; if (!c) return;
     s.acc = s.acc.filter(a => !a.g || a.sets.some(x => x.done));
     const added = [];
-    c.items.forEach(([g, n]) => { if (s.acc.some(a => a.n === n) || s.acc.filter(a => a.g === g).length >= 2) return;
-      const d = XI.find(x => x.g === g && x.n === n); if (!d) return; s.acc.push(mkAcc(xDef(d), {g})); added.push(n); });
+    pickItems(c).forEach(it => { if (s.acc.some(a => a.n === it.n) || s.acc.filter(a => a.g === it.g).length >= 2) return;
+      const d = XI.find(x => x.g === it.g && x.n === it.n) || (it.custom ? {n:it.n, eq:"", unit:it.unit || "reps", g:it.g} : null); if (!d) return;
+      const def = xDef(d); if (it.sets) def.sets = it.sets;
+      s.acc.push(mkAcc(def, {g:it.g, custom:!!it.custom})); added.push(it.n); });
     s.combo = c.name; s.circuit = !!c.circuit; UI.flash = new Set(added); UI.focus = null; save(); render(); toast(c.name + " loaded"); },
+  savePick: () => { const s = S.active, list = s.acc.filter(a => a.g);
+    openSheet(`<h2>Save as a Quick Pick</h2>
+      <div class="small muted" style="margin:4px 0 10px">${list.map(a => esc(a.n)).join(" · ")}</div>
+      <input id="inPick" class="num" style="width:100%;text-align:left;padding:0 12px;font-weight:700" maxlength="24" placeholder="Name it, e.g. Garage Pump" autocomplete="off" enterkeyhint="done">
+      <div class="small" id="pickMsg" style="color:var(--acc);min-height:18px;margin-top:6px"></div>
+      <div class="acts"><button class="btn pri big" id="pickOk" data-a="savePickGo" disabled>Accept</button><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`);
+    const inp = $("#inPick"); inp.focus(); },
+  savePickGo: () => { const name = ($("#inPick").value || "").trim(); if (!name || COMBOS.some(c => c.name.toLowerCase() === name.toLowerCase())) return;
+    const s = S.active, items = s.acc.filter(a => a.g).map(a => ({g:a.g, n:a.n, sets:a.sets.length, unit:a.unit, ...(a.custom ? {custom:true} : {})}));
+    S.myPicks = (S.myPicks || []).filter(p => p.name.toLowerCase() !== name.toLowerCase()).concat([{name, items, circuit:!!s.circuit}]);
+    s.combo = name; save(); closeSheet(); render(); toast(`Saved “${name}”`); },
+  delPick: () => { const m = matchPick(S.active); if (!m || !m.mine) return;
+    openSheet(`<h2>Delete “${esc(m.name)}”?</h2><p class="muted">Removes it from your quick picks. Today's exercises stay as they are.</p>
+      <div class="acts"><button class="btn pri big" data-a="delPickGo" data-n="${esc(m.name)}">Delete</button><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`); },
+  delPickGo: el => { S.myPicks = (S.myPicks || []).filter(p => p.name !== el.dataset.n); save(); closeSheet(); render(); toast("Quick pick deleted"); },
   xClear: () => { const s = S.active; s.acc = s.acc.filter(a => !a.g || a.sets.some(x => x.done)); s.combo = null; s.circuit = false; UI.focus = null; save(); render(); },
   xGo: () => { UI.xMenu = false; UI.focus = null; render(); requestAnimationFrame(() => { const ed = $("#ed"); ed ? ed.scrollIntoView({behavior:"smooth", block:"center"}) : scrollTo(0,0); }); },
   xMenu: () => { UI.xMenu = !UI.xMenu; render(); },
