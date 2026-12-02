@@ -138,6 +138,9 @@ textarea{width:100%;min-height:90px;border-radius:12px;border:1px solid var(--li
 .more-row:disabled{opacity:.35}
 .more-row .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center}
 .more-row.on .ck{background:var(--good);border-color:var(--good);color:#000}
+.swapb{flex:none;min-height:36px;padding:0 11px;border-radius:9px;background:var(--chip);font-weight:700;font-size:13px;color:var(--ink)}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:40px;padding:0 12px 0 4px;margin-left:-6px;border-radius:10px;font-weight:700;font-size:15px;color:var(--ink);background:var(--chip)}
+button.li.sw{width:100%;text-align:left;background:none;font:inherit;color:inherit;min-height:40px;align-items:center}
 .eq{font-family:Mono,monospace;font-size:11px;color:var(--mid);border:1px solid var(--line);border-radius:6px;padding:2px 6px;flex:none}
 @keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 0 transparent}}
 .opts button.new{animation:flash 1.8s ease-out}
@@ -244,10 +247,10 @@ const X_LIB = [
   {g:"Calves", core:[E("Standing Barbell Calf Raise","bar",{rx:"12–20"}), E("Seated Calf Raise","bar",{rx:"15–20"}), E("Tibialis Raise","BW",{bw:true,note:"shins",rx:"15–25"})],
     more:[E("Single-Leg Calf Raise","DB",{rx:"12–20"}), E("Standing Calf Machine","machine",{rx:"12–20"}), E("Calf Press","machine",{note:"on leg press",rx:"15–20"}), E("Donkey Calf Raise","machine",{rx:"15–20"}), E("Jump Rope","cardio",{bw:true,unit:"min",rx:"3–5"})]},
   {g:"Chest", core:[E("Wide-Grip Bench","bar"), E("Floor Press","bar"), E("Push-Up","BW",{bw:true,rx:"10–20"})],
-    more:[E("DB Bench Press","DB"), E("Incline DB Press","DB"), E("DB Fly","DB"), E("Cable Crossover","cable",{rx:"12–15"}), E("Low-to-High Cable Fly","cable",{rx:"12–15"}), E("Pec Deck","machine",{rx:"12–15"}), E("Machine Chest Press","machine"), E("Deficit Push-Up","BW",{bw:true}), E("Svend Press","plate",{rx:"12–15"})]},
+    more:[E("Chest Dips","BW",{bw:true,note:"lean forward"}), E("DB Bench Press","DB"), E("Incline DB Press","DB"), E("DB Fly","DB"), E("Cable Crossover","cable",{rx:"12–15"}), E("Low-to-High Cable Fly","cable",{rx:"12–15"}), E("Pec Deck","machine",{rx:"12–15"}), E("Machine Chest Press","machine"), E("Deficit Push-Up","BW",{bw:true}), E("Svend Press","plate",{rx:"12–15"})]},
   {g:"Shoulders", core:[E("Push Press","bar",{rx:"5–8"}), E("Barbell Upright Row","bar",{note:"wide grip"}), E("Plate Front Raise","plate",{rx:"12–15"})],
     more:[E("DB Shoulder Press","DB"), E("Arnold Press","DB"), E("Lateral Raise","DB",{rx:"12–20"}), E("Cable Lateral Raise","cable",{rx:"12–20"}), E("Machine Shoulder Press","machine"), E("Landmine Press","bar"), E("Rear Delt Fly","DB",{rx:"12–20"}), E("Reverse Pec Deck","machine",{rx:"12–20"}), E("Y-Raise","DB",{rx:"10–15"})]},
-  {g:"Triceps", core:[E("Close-Grip Bench","bar"), E("Overhead Tricep Ext.","bar"), E("Diamond Push-Up","BW",{bw:true})],
+  {g:"Triceps", core:[E("Dips","BW",{bw:true}), E("Close-Grip Bench","bar"), E("Overhead Tricep Ext.","bar"), E("Diamond Push-Up","BW",{bw:true})],
     more:[E("Rope Pushdown","cable",{rx:"12–15"}), E("Straight-Bar Pushdown","cable",{rx:"12–15"}), E("Overhead Cable Extension","cable"), E("Single-Arm Cable Extension","cable"), E("DB Kickback","DB"), E("EZ-Bar Skull Crusher","bar"), E("Tate Press","DB")]},
   {g:"Lats", core:[E("Pull-Up","BW",{bw:true,rx:"AMRAP"}), E("Chin-Up","BW",{bw:true,rx:"AMRAP"}), E("Barbell Pullover","bar")],
     more:[E("Lat Pulldown","cable"), E("Close-Grip Pulldown","cable"), E("Straight-Arm Pulldown","cable",{rx:"12–15"}), E("Single-Arm Pulldown","cable"), E("Assisted Pull-Up","machine"), E("Neutral-Grip Pull-Up","BW",{bw:true,rx:"AMRAP"}), E("DB Pullover","DB"), E("Machine Pullover","machine")]},
@@ -281,6 +284,30 @@ const COMBOS = [
   {name:"Joint Health", note:"Easy and controlled, around RPE 5–6. This is maintenance, not a workout.", items:[["Joint Health","Band Pull-Apart"],["Joint Health","External Rotation"],["Calves","Tibialis Raise"],["Quads","Spanish Squat"],["Forearms & Grip","Dead Hang"],["Lower Back","Back Extension"]]},
   {name:"Circuit Cardio", circuit:true, note:"Round-robin: one set of each, back to back, then rest 90 s. 3 rounds. The app steps through it in that order.", items:[["Conditioning","Barbell Complex"],["Conditioning","Burpees"],["Chest","Push-Up"],["Quads","Barbell Reverse Lunge"],["Core","Plank"]]},
 ];
+/* Swaps for A/B/C accessories, keyed by the program's default exercise. rx overrides the slot's reps when the default scheme doesn't fit. */
+const ROWS = [E("Pendlay Row","bar"), E("Seated Cable Row","cable"), E("Chest-Supported Row","DB"), E("Single-Arm DB Row","DB"), E("T-Bar Row","bar"), E("Machine Row","machine"), E("Seal Row","bar"), E("Inverted Row","BW",{bw:true})];
+const TRI = [E("Dips","BW",{bw:true,note:"add weight when easy"}), E("Close-Grip Bench","bar"), E("Skull Crusher","bar"), E("Rope Pushdown","cable"), E("Overhead Cable Extension","cable"), E("DB Overhead Extension","DB"), E("Diamond Push-Up","BW",{bw:true}), E("Tate Press","DB")];
+const SWAPS = {
+  "Barbell Row": ROWS,
+  "Overhead Press": [E("Push Press","bar"), E("Seated DB Press","DB"), E("Z Press","bar"), E("Landmine Press","bar"), E("Arnold Press","DB"), E("Machine Shoulder Press","machine")],
+  "Barbell Curl": [E("EZ-Bar Curl","bar"), E("DB Curl","DB"), E("Hammer Curl","DB"), E("Drag Curl","bar"), E("Cable Curl","cable"), E("Incline DB Curl","DB"), E("Preacher Curl","machine")],
+  "JM Press": [E("Lying Triceps Extension","bar"), ...TRI],
+  "Front Squat": [E("Safety Bar Squat","bar"), E("Zercher Squat","bar"), E("Goblet Squat","DB",{rx:"8–10"}), E("Bulgarian Split Squat","bar",{rx:"8"}), E("Barbell Reverse Lunge","bar",{rx:"8"}), E("Hack Squat","machine",{rx:"8"}), E("Leg Press","machine",{rx:"8–10"}), E("Belt Squat","machine",{rx:"8"})],
+  "Power Shrug": [E("Barbell Shrug","bar",{rx:"8–12"}), E("Rack Pull","bar",{note:"just below knee"}), E("DB Shrug","DB",{rx:"10–12"}), E("Trap Bar Shrug","bar",{rx:"8–12"}), E("Snatch-Grip High Pull","bar")],
+  "Lying Triceps Extension": [E("JM Press","bar",{rx:"8–10"}), ...TRI],
+  "Face Pull / Band": [E("Band Pull-Apart","band",{bw:true,rx:"15–20"}), E("Cable Face Pull","cable"), E("Rear Delt Fly","DB",{rx:"12–15"}), E("Reverse Pec Deck","machine",{rx:"12–15"}), E("Y-Raise","DB",{rx:"10–12"})],
+  "Incline Bench Press": [E("Incline DB Press","DB"), E("DB Bench Press","DB"), E("Chest Dips","BW",{bw:true,note:"lean forward",rx:"8–12"}), E("Floor Press","bar"), E("Landmine Press","bar"), E("Machine Chest Press","machine")],
+  "RDL": [E("Good Morning","bar"), E("Single Leg RDL","bar",{rx:"8"}), E("B-Stance RDL","bar"), E("DB RDL","DB"), E("Nordic Curl","BW",{bw:true,rx:"5–8"}), E("GHR","machine",{bw:true,rx:"8–10"}), E("Lying Leg Curl","machine",{rx:"10–12"}), E("Seated Leg Curl","machine",{rx:"10–12"}), E("Cable Pull-Through","cable",{rx:"12–15"})],
+  "Chin-Up": [E("Pull-Up","BW",{bw:true}), E("Neutral-Grip Pull-Up","BW",{bw:true}), E("Weighted Chin-Up","BW",{rx:"5–8"}), E("Lat Pulldown","cable",{rx:"8–12"}), E("Assisted Pull-Up","machine",{rx:"8–12"}), E("Single-Arm Pulldown","cable",{rx:"10–12"})],
+};
+const slotDef = (L, i) => {
+  const base = WORKOUTS[L].acc[i], slot = `${L}:${i}`, pick = (S.swaps || {})[slot];
+  const alt = pick && pick !== base.n ? (SWAPS[base.n] || []).find(x => x.n === pick) : null;
+  if (!alt) return {...base, slot};
+  return {...base, n:alt.n, reps:alt.rx || base.reps, bw:!!alt.bw, unit:alt.unit || "reps", cue:alt.note || "", slot, swapped:true, base:base.n};
+};
+const lastFor = (n, slot) => (slot && S.last[slot + "|" + n]) || S.last[n] || null;
+
 const NEXT = {A:"B", B:"C", C:"A"};
 const RPES = [6,7,7.5,8,8.5,9,9.5,10];
 
@@ -291,7 +318,7 @@ const fresh = () => ({
   settings:{unit:"lb", bar:45, round:5, incr:{squat:5,bench:5,deadlift:10}, repTarget:3, deloadScope:"cycle",
     sound:true, vibrate:true, wake:true, theme:"dark"},
   lifts:{squat:{top:null,miss:0}, bench:{top:null,miss:0}, deadlift:{top:null,miss:0}},
-  next:"A", counts:{A:0,B:0,C:0,X:0}, sessions:[], last:{}, active:null,
+  next:"A", counts:{A:0,B:0,C:0,X:0}, sessions:[], last:{}, swaps:{}, active:null,
   exportedAt:0, exportedCount:0, hideInstall:false,
 });
 let S;
@@ -341,10 +368,10 @@ function untilDeload() { const c = S.counts.A; return 6 - (c % 6); }
 
 /* ================= session building ================= */
 function mkAcc(def, extra={}) {
-  const last = S.last[def.n] || {};
+  const last = lastFor(def.n, def.slot) || {};
   const r = last.r ?? firstNum(def.reps);
   const w = def.bw ? (last.w ?? null) : (last.w ?? null);
-  return {n:def.n, reps:def.reps, rpeT:def.rpe, rest:def.rest||90, cue:def.cue||"", unit:def.unit||"reps", bw:!!def.bw, g:def.g||null,
+  return {n:def.n, reps:def.reps, rpeT:def.rpe, rest:def.rest||90, cue:def.cue||"", unit:def.unit||"reps", bw:!!def.bw, g:def.g||null, slot:def.slot||null, base:def.base||null,
     sets:Array.from({length:def.sets}, () => ({w, r, done:false})), rpe:null, ...extra};
 }
 function primarySets(top, deload) {
@@ -356,7 +383,7 @@ function startSession(L) {
   if (L !== "X") {
     const w = WORKOUTS[L], top = S.lifts[w.lift].top;
     s.primary = {lift:w.lift, top, sets:primarySets(top, p.deload)};
-    s.acc = w.acc.map(d => mkAcc(d));
+    s.acc = w.acc.map((d, i) => mkAcc(slotDef(L, i)));
     if (p.deload) s.acc.forEach(a => a.sets.forEach(x => { if (x.w) x.w = rnd(x.w * .6); }));
   }
   S.active = s; UI.focus = null; UI.xMenu = true; UI.tab = "today";
@@ -395,15 +422,15 @@ function finishSession() {
   const o = outcome(s);
   const rec = {id:s.id, letter:s.letter, combo:s.combo || null, start:s.start, end:Date.now(), energy:s.energy, sleep:s.sleep, notes:s.notes, deload:s.deload, num:s.num, cycle:s.cycle,
     primary: s.primary ? {lift:s.primary.lift, sets:s.primary.sets.filter(x => x.done).map(({k,w,r,rpe}) => ({k,w,r,rpe})), top:s.primary.sets[2].done ? {w:s.primary.sets[2].w, r:s.primary.sets[2].r, rpe:s.primary.sets[2].rpe} : null, outcome:o && {type:o.type, next:o.next, text:o.text}} : null,
-    acc: s.acc.map(a => ({n:a.n, g:a.g, unit:a.unit, rpe:a.rpe, sets:a.sets.filter(x => x.done).map(({w,r}) => ({w,r}))})).filter(a => a.sets.length)};
+    acc: s.acc.map(a => ({n:a.n, g:a.g, slot:a.slot, unit:a.unit, rpe:a.rpe, sets:a.sets.filter(x => x.done).map(({w,r}) => ({w,r}))})).filter(a => a.sets.length)};
   S.sessions.push(rec);
   if (o && (o.type === "add" || o.type === "hold" || o.type === "miss" || o.type === "drop")) {
     S.lifts[o.lift].top = o.next; S.lifts[o.lift].miss = o.miss;
   }
-  rec.acc.forEach(a => { const f = a.sets[0]; S.last[a.n] = {w:f.w, r:f.r}; });
+  rec.acc.forEach(a => { const f = a.sets[0], v = {w:f.w, r:f.r, d:rec.start}; S.last[a.n] = v; if (a.slot) S.last[a.slot + "|" + a.n] = v; });
   S.counts[s.letter]++;
   if (s.letter !== "X") S.next = NEXT[s.letter];
-  S.active = null; UI.focus = null; UI.sheet = null; stopTimer(); wake(false);
+  S.active = null; UI.focus = null; closeSheet(); stopTimer(); wake(false);
   save(true); render(); scrollTo(0,0);
   toast(s.letter === "X" ? `X saved · next is still ${S.next}` : `Saved · next up: ${S.next}`);
 }
@@ -551,8 +578,11 @@ function viewSession() {
 
   s.acc.forEach((a, i) => {
     const lastIdx = a.sets.length - 1;
-    h += `<div class="card ex"><div class="exh"><div class="t"><h3>${esc(a.n)}${a.g ? ` <span class="pill">${esc(a.g)}</span>` : ""}</h3>
-      <div class="rx">${a.sets.length}×${esc(a.reps)}${a.rpeT ? ` · RPE ${esc(a.rpeT)}` : ""}${a.rpe != null ? ` · <span style="color:var(--ink)">logged @${a.rpe}</span>` : ""}</div>${a.cue ? `<div class="cue">${esc(a.cue)}</div>` : ""}</div></div>`;
+    const lt = lastFor(a.n, a.slot);
+    h += `<div class="card ex"><div class="exh"><div class="t"><h3>${esc(a.n)}${a.g ? ` <span class="pill">${esc(a.g)}</span>` : ""}${a.base ? ` <span class="pill">swap</span>` : ""}</h3>
+      <div class="rx">${a.sets.length}×${esc(a.reps)}${a.rpeT ? ` · RPE ${esc(a.rpeT)}` : ""}${a.rpe != null ? ` · <span style="color:var(--ink)">logged @${a.rpe}</span>` : ""}</div>
+      ${lt && (lt.w != null || lt.r != null) ? `<div class="cue">Last time: ${lt.w != null ? fmtW(lt.w) + (a.unit === "reps" ? " × " : " · ") : ""}${lt.r ?? "—"}${a.unit !== "reps" ? " " + a.unit : ""}${lt.d ? " · " + dstr(lt.d) : ""}</div>` : ""}
+      ${a.cue ? `<div class="cue">${esc(a.cue)}</div>` : ""}</div>${a.slot ? `<button class="swapb" data-a="swap" data-slot="${a.slot}">⇄ Swap</button>` : ""}</div>`;
     a.sets.forEach((st, j) => {
       const f = [i, j];
       if (sameF(fo, f)) h += editor(s, f, st, `Set ${j+1} of ${a.sets.length}`, `${esc(a.reps)}${a.unit !== "reps" ? " " + a.unit : ""}`, j === lastIdx, {lastSet:true, rpeVal:a.rpe});
@@ -593,13 +623,24 @@ function xMenu(s) {
     }).join("")}
   </div>`;
 }
+function swapSheet(slot) {
+  const [L, i] = slot.split(":"), base = WORKOUTS[L].acc[+i], cur = slotDef(L, +i).n;
+  const opts = [{...base, eq:"program", def:true}, ...(SWAPS[base.n] || [])];
+  const rows = opts.map(d => { const on = d.n === cur, lt = lastFor(d.n, slot);
+    return `<button class="more-row ${on ? "on" : ""}" data-a="swapPick" data-slot="${slot}" data-n="${esc(d.n)}">
+      <span class="sp"><b>${esc(d.n)}</b>${d.def ? ` <span class="pill">program</span>` : ""}<span class="small muted" style="display:block">${base.sets}×${esc(d.def ? base.reps : (d.rx || base.reps))}${lt && lt.w != null ? ` · last ${fmtW(lt.w)}×${lt.r ?? "—"}` : ""}${d.note ? " · " + esc(d.note) : ""}</span></span>
+      ${d.def ? "" : `<span class="eq">${esc(d.eq)}</span>`}<span class="ck">${on ? "✓" : ""}</span></button>`; }).join("");
+  openSheet(`<div class="row" style="margin-bottom:6px">${backBtn}</div><h2 style="margin:0">Swap ${esc(base.n)}</h2>
+    <div class="small muted" style="margin:4px 0 8px">Workout ${L} · RPE ${esc(base.rpe)}. Your pick sticks for future ${L} sessions, and each exercise remembers its own last weights.</div>
+    <div>${rows}</div>`);
+}
 function moreSheet() {
   const s = S.active, g = UI.moreG; if (!s || !g) return;
   const G = X_LIB.find(x => x.g === g), n = s.acc.filter(a => a.g === g).length;
   const rows = G.more.map(d => { const on = s.acc.some(a => a.g === g && a.n === d.n);
     return `<button class="more-row ${on ? "on" : ""}" data-a="xPick" data-g="${esc(g)}" data-n="${esc(d.n)}" ${!on && n >= 2 ? "disabled" : ""}>
       <span class="sp"><b>${esc(d.n)}</b>${d.note ? ` <span class="muted small">${esc(d.note)}</span>` : ""}</span><span class="eq">${esc(d.eq)}</span><span class="ck">${on ? "✓" : ""}</span></button>`; }).join("");
-  openSheet(`<div class="row"><h2 class="sp" style="margin:0">${esc(g)}</h2><span class="counter">${n}/2</span></div>
+  openSheet(`<div class="row" style="margin-bottom:6px">${backBtn}<span class="sp"></span><span class="counter">${n}/2 picked</span></div><h2 style="margin:0">${esc(g)}</h2>
     <div class="small muted" style="margin:4px 0 8px">More options, including gym machines and cables. Up to 2 per group.</div>
     <div>${rows}</div>
     <div class="lbl" style="margin:16px 0 6px">Add your own</div>
@@ -657,7 +698,8 @@ function viewProgram() {
   const wk = L => { const w = WORKOUTS[L];
     return `<div class="card wk"><div class="row" style="margin-bottom:8px"><div class="badge s">${L}</div><h3 class="sp">${w.name}</h3></div>
       <div class="li p"><span>${LIFTS[w.lift]}</span><span>build-up · RPE 6→9</span></div>
-      ${w.acc.map(a => `<div class="li"><span>${a.n}</span><span>${a.sets}×${a.reps} · RPE ${a.rpe}</span></div>`).join("")}</div>`; };
+      ${w.acc.map((_, i) => { const d = slotDef(L, i); return `<button class="li sw" data-a="swap" data-slot="${L}:${i}"><span>${esc(d.n)}${d.swapped ? ` <span class="pill">swap</span>` : ""}</span><span>${d.sets}×${esc(d.reps)} · RPE ${d.rpe} <b class="m" style="color:var(--ink)">⇄</b></span></button>`; }).join("")}
+      <div class="small muted" style="margin-top:6px">Tap an exercise to swap it. Swaps stick until you change them back.</div></div>`; };
   return `<div class="card"><h2 style="font-size:20px">You're on a sequence, not a schedule.</h2>
     <p class="muted" style="margin-top:8px">A → B → C → A … No fixed days. The only question is what's next. X is a wildcard: insert it anywhere or swap it for any session. It doesn't advance the sequence.</p>
     <div class="hr"></div>
@@ -702,8 +744,11 @@ function viewSettings() {
 }
 
 /* ================= sheets ================= */
-function openSheet(html) { UI.sheet = html; drawSheet(); }
-function closeSheet() { UI.sheet = null; UI.moreG = null; drawSheet(); }
+function openSheet(html) { if (!UI.sheet) { try { history.pushState({sheet:1}, ""); } catch(e) {} } UI.sheet = html; drawSheet(); }
+function hideSheet() { UI.sheet = null; UI.moreG = null; drawSheet(); }
+function closeSheet() { if (!UI.sheet) return; if (history.state && history.state.sheet) history.back(); else hideSheet(); }
+addEventListener("popstate", () => { if (UI.sheet) hideSheet(); });
+const backBtn = `<button class="back" data-a="closeSheet" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Back</button>`;
 function drawSheet() { $("#sheetRoot").innerHTML = UI.sheet ? `<div class="scrim" data-a="closeSheet"></div><div class="sheet">${UI.sheet}</div>` : ""; }
 let toastT = 0;
 function toast(msg) {
@@ -787,7 +832,7 @@ const ACT = {
   start: el => { unlockAudio(); if (S.active) return; startSession(el.dataset.l); },
   pickLetter: () => openSheet(`<h2>Choose the next workout</h2><p class="muted small">Overrides the sequence. After it, the sequence carries on from the letter you choose.</p>
     <div class="acts">${["A","B","C"].map(l => `<button class="btn big ${l === S.next ? "pri" : ""}" data-a="setNext" data-v="${l}" data-close="1">${l} · ${WORKOUTS[l].name}</button>`).join("")}</div>`),
-  setNext: el => { S.next = el.dataset.v; save(); if (el.dataset.close) UI.sheet = null; render(); },
+  setNext: el => { S.next = el.dataset.v; save(); if (el.dataset.close) closeSheet(); render(); },
   hideInstall: () => { S.hideInstall = true; save(); render(); },
   install: async () => { if (deferredPrompt) { deferredPrompt.prompt(); try { await deferredPrompt.userChoice; } catch(e) {} deferredPrompt = null; render(); } },
   energy: el => { const v = +el.dataset.v; S.active.energy = S.active.energy === v ? null : v; save(); render(); },
@@ -807,13 +852,21 @@ const ACT = {
     <div class="row" style="margin-top:10px"><span class="sp muted small">Sets</span><input id="inExS" class="num" inputmode="numeric" value="3"></div>
     <div class="acts"><button class="btn pri big" data-a="addExGo">Add</button><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`),
   addExGo: () => { const n = ($("#inEx").value || "").trim(); if (!n) return toast("Name it first"); const sets = Math.min(10, Math.max(1, +$("#inExS").value || 3));
-    S.active.acc.push(mkAcc({n, sets, reps:"", rpe:"", rest:90}, {custom:true})); UI.sheet = null; UI.xMenu = false; save(); render(); },
+    S.active.acc.push(mkAcc({n, sets, reps:"", rpe:"", rest:90}, {custom:true})); closeSheet(); UI.xMenu = false; save(); render(); },
   xPick: el => { const s = S.active, g = el.dataset.g, n = el.dataset.n, i = s.acc.findIndex(a => a.g === g && a.n === n);
     if (i >= 0) { if (s.acc[i].sets.some(x => x.done)) return toast("Sets already logged · use Remove on its card"); s.acc.splice(i, 1); }
     else { if (s.acc.filter(a => a.g === g).length >= 2) return toast("Up to 2 per group"); const d = XI.find(x => x.g === g && x.n === n); if (!d) return;
       s.acc.push(mkAcc(xDef(d), {g})); UI.flash = new Set([n]); }
     UI.focus = null; save(); render(); if (UI.moreG) moreSheet(); },
   xMore: el => { UI.moreG = el.dataset.g; moreSheet(); },
+  swap: el => swapSheet(el.dataset.slot),
+  swapPick: el => {
+    const slot = el.dataset.slot, n = el.dataset.n, [L, i] = slot.split(":"), base = WORKOUTS[L].acc[+i];
+    const s = S.active, ai = s ? s.acc.findIndex(a => a.slot === slot) : -1;
+    if (ai >= 0 && s.acc[ai].sets.some(x => x.done) && s.acc[ai].n !== n) return toast("Sets already logged for this one today");
+    S.swaps = S.swaps || {}; if (n === base.n) delete S.swaps[slot]; else S.swaps[slot] = n;
+    if (ai >= 0 && s.acc[ai].n !== n) { s.acc[ai] = mkAcc(slotDef(L, +i)); UI.focus = null; }
+    save(); closeSheet(); render(); toast(n === base.n ? `Back to ${n}` : `Swapped to ${n}`); },
   xCustom: () => { const s = S.active, g = UI.moreG, n = ($("#inCustom").value || "").trim(); if (!n) return toast("Name it first");
     if (s.acc.filter(a => a.g === g).length >= 2) return toast("Up to 2 per group"); if (s.acc.some(a => a.g === g && a.n === n)) return;
     s.acc.push(mkAcc(xDef({n, eq:"", unit:"reps"}), {g, custom:true})); UI.flash = new Set([n]); save(); render(); moreSheet(); },
@@ -828,7 +881,7 @@ const ACT = {
   xMenu: () => { UI.xMenu = !UI.xMenu; render(); },
   sessMenu: () => openSheet(`<h2>Session</h2><div class="acts"><button class="btn big" data-a="closeSheet">Keep going</button><button class="btn ghost big" data-a="discard" style="color:var(--acc)">Discard this session</button></div>`),
   discard: () => openSheet(`<h2>Discard session?</h2><p class="muted">Nothing from this session is saved and the sequence doesn't move.</p><div class="acts"><button class="btn pri big" data-a="discardGo">Discard</button><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`),
-  discardGo: () => { S.active = null; UI.sheet = null; stopTimer(); wake(false); save(true); render(); toast("Session discarded"); },
+  discardGo: () => { S.active = null; closeSheet(); stopTimer(); wake(false); save(true); render(); toast("Session discarded"); },
   finishAsk: () => { readEditor(); const s = S.active, o = outcome(s), left = setsOrder(s).filter(f => !getSet(s, f).done).length;
     openSheet(`<h2>Finish ${s.letter}?</h2>
       ${o ? `<div class="card" style="margin:8px 0"><div class="lbl">${LIFTS[o.lift]}</div><div style="margin-top:4px;font-weight:700">${esc(o.text)}</div></div>` : `<p class="muted">X doesn't advance the sequence. Next is still <b>${S.next}</b>.</p>`}
@@ -848,7 +901,7 @@ const ACT = {
       <div class="acts"><button class="btn" data-a="closeSheet">Close</button><button class="btn ghost sm" data-a="delSess" data-id="${s.id}" style="color:var(--acc)">Delete session</button></div>`); },
   delSess: el => openSheet(`<h2>Delete this session?</h2><p class="muted small">It's removed from your history. Your current top set weights don't change. Adjust them in Settings if needed.</p>
       <div class="acts"><button class="btn pri big" data-a="delSessGo" data-id="${el.dataset.id}">Delete</button><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`),
-  delSessGo: el => { S.sessions = S.sessions.filter(x => x.id !== el.dataset.id); UI.sheet = null; save(true); render(); toast("Deleted"); },
+  delSessGo: el => { S.sessions = S.sessions.filter(x => x.id !== el.dataset.id); closeSheet(); save(true); render(); toast("Deleted"); },
   tog: el => { const k = el.dataset.k; S.settings[k] = !S.settings[k]; save(); render(); },
   dscope: el => { S.settings.deloadScope = el.dataset.v; save(); render(); },
   unit: el => { const u = el.dataset.v, st = S.settings; if (st.unit === u) return; st.unit = u;
@@ -859,7 +912,7 @@ const ACT = {
   import: () => $("#importFile").click(),
   reset: () => openSheet(`<h2>Erase everything?</h2><p class="muted">All sessions, weights and settings on this phone are deleted. Back up first if you might want them.</p>
     <div class="acts"><button class="btn pri big" data-a="resetGo">Erase</button><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`),
-  resetGo: () => { S = fresh(); UI.sheet = null; stopTimer(); save(true); render(); toast("Erased"); },
+  resetGo: () => { S = fresh(); closeSheet(); stopTimer(); save(true); render(); toast("Erased"); },
 };
 document.addEventListener("click", e => { const el = e.target.closest("[data-a]"); if (!el || el.disabled) return; const f = ACT[el.dataset.a]; if (f) { e.preventDefault(); f(el, e); } });
 
@@ -886,7 +939,7 @@ function doImport(file) {
   rd.onload = () => { try { const j = JSON.parse(rd.result), st = j.state || j;
       if (!st || !Array.isArray(st.sessions) || !st.lifts) throw 0;
       openSheet(`<h2>Restore backup?</h2><p class="muted">${st.sessions.length} sessions. This replaces everything on this phone.</p><div class="acts"><button class="btn pri big" data-a="importGo">Restore</button><button class="btn ghost" data-a="closeSheet">Cancel</button></div>`);
-      ACT.importGo = () => { S = Object.assign(fresh(), st); S.settings = Object.assign(fresh().settings, st.settings); S.active = null; UI.sheet = null; save(true); render(); toast("Restored"); };
+      ACT.importGo = () => { S = Object.assign(fresh(), st); S.settings = Object.assign(fresh().settings, st.settings); S.active = null; closeSheet(); save(true); render(); toast("Restored"); };
     } catch(e) { toast("That file isn't a valid backup"); } $("#importFile").value = ""; };
   rd.readAsText(file);
 }
