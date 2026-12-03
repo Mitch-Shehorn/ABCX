@@ -234,7 +234,7 @@ const BUILD = [
 const A = (n, sets, reps, rpe, rest, extra={}) => ({n, sets, reps, rpe, rest, ...extra});
 const WORKOUTS = {
   A:{name:"Squat Focus", lift:"squat", acc:[A("Barbell Row",3,"8","7–8",120), A("Overhead Press",2,"8","7–8",120), A("Barbell Curl",2,"10–12","8",90), A("JM Press",2,"8–10","7–8",90)]},
-  B:{name:"Press Focus", lift:"bench", acc:[A("Front Squat",3,"6","7",150), A("Power Shrug",3,"5","8",120,{cue:"Pins above knee · drive hips, shrug hard"}), A("Lying Triceps Extension",2,"10–12","8",90), A("Face Pull / Band",2,"12","8",90,{eq:"band"})]},
+  B:{name:"Press Focus", lift:"bench", acc:[A("Front Squat",3,"6","7",150), A("Power Shrug",3,"5","8",120,{cue:"Pins above knee · drive hips, shrug hard"}), A("Lying Triceps Ext. (EZ bar)",2,"10–12","8",90,{eq:"ez"}), A("Face Pull / Band",2,"12","8",90,{eq:"band"})]},
   C:{name:"Deadlift Focus", lift:"deadlift", acc:[A("Incline Bench Press",3,"8","7–8",120), A("RDL",2,"10","7",120), A("Barbell Row",2,"10","7",120), A("Chin-Up",3,"AMRAP","8–9",120,{cue:"Stop before form breaks", bw:true})]},
 };
 /* X day library: "core" shows as chips (home-gym friendly); "more" opens from the + button. */
@@ -253,22 +253,22 @@ const X_LIB = [
   {g:"Shoulders", core:[E("Push Press","bar",{rx:"5–8"}), E("Barbell Upright Row","bar",{note:"wide grip"}), E("Plate Front Raise","plate",{rx:"12–15"})],
     more:[E("DB Shoulder Press","DB"), E("Arnold Press","DB"), E("Lateral Raise","DB",{rx:"12–20"}), E("Cable Lateral Raise","cable",{rx:"12–20"}), E("Machine Shoulder Press","machine"), E("Landmine Press","bar"), E("Rear Delt Fly","DB",{rx:"12–20"}), E("Reverse Pec Deck","machine",{rx:"12–20"}), E("Y-Raise","DB",{rx:"10–15"})]},
   {g:"Triceps", core:[E("Dips","BW",{bw:true}), E("Close-Grip Bench","bar"), E("Overhead Tricep Ext.","bar"), E("Diamond Push-Up","BW",{bw:true})],
-    more:[E("Rope Pushdown","cable",{rx:"12–15"}), E("Straight-Bar Pushdown","cable",{rx:"12–15"}), E("Overhead Cable Extension","cable"), E("Single-Arm Cable Extension","cable"), E("DB Kickback","DB"), E("EZ-Bar Skull Crusher","bar"), E("Tate Press","DB")]},
+    more:[E("Rope Pushdown","cable",{rx:"12–15"}), E("Straight-Bar Pushdown","cable",{rx:"12–15"}), E("Overhead Cable Extension","cable"), E("Single-Arm Cable Extension","cable"), E("DB Kickback","DB"), E("EZ-Bar Skull Crusher","ez"), E("Tate Press","DB")]},
   {g:"Lats", core:[E("Pull-Up","BW",{bw:true,rx:"AMRAP"}), E("Chin-Up","BW",{bw:true,rx:"AMRAP"}), E("Barbell Pullover","bar")],
     more:[E("Lat Pulldown","cable"), E("Close-Grip Pulldown","cable"), E("Straight-Arm Pulldown","cable",{rx:"12–15"}), E("Single-Arm Pulldown","cable"), E("Assisted Pull-Up","machine"), E("Neutral-Grip Pull-Up","BW",{bw:true,rx:"AMRAP"}), E("DB Pullover","DB"), E("Machine Pullover","machine")]},
   {g:"Upper Back", core:[E("Barbell Row","bar"), E("Inverted Row","BW",{bw:true,note:"bar in rack"}), E("Wide-Grip Row","bar")],
     more:[E("Seated Cable Row","cable"), E("Chest-Supported Row","DB"), E("Single-Arm DB Row","DB"), E("T-Bar Row","bar"), E("Machine Row","machine"), E("Face Pull","cable",{rx:"15–20"}), E("Rear Delt Fly","DB",{rx:"12–20"}), E("Seal Row","bar"), E("Meadows Row","bar")]},
   {g:"Biceps", core:[E("Barbell Curl","bar"), E("Drag Curl","bar")],
-    more:[E("DB Curl","DB"), E("Hammer Curl","DB"), E("Incline DB Curl","DB"), E("Preacher Curl","machine"), E("Cable Curl","cable",{rx:"12–15"}), E("Bayesian Cable Curl","cable",{rx:"12–15"}), E("EZ-Bar Curl","bar"), E("Concentration Curl","DB"), E("Spider Curl","DB")]},
+    more:[E("DB Curl","DB"), E("Hammer Curl","DB"), E("Incline DB Curl","DB"), E("Preacher Curl","machine"), E("Cable Curl","cable",{rx:"12–15"}), E("Bayesian Cable Curl","cable",{rx:"12–15"}), E("EZ-Bar Curl","ez"), E("Concentration Curl","DB"), E("Spider Curl","DB")]},
   {g:"Forearms & Grip", core:[E("Barbell Wrist Curl","bar",{rx:"15–20"}), E("Reverse Curl","bar"), E("Plate Pinch","plate",{unit:"sec",rx:"20–40"}), E("Dead Hang","BW",{bw:true,unit:"sec",rx:"20–45"})],
     more:[E("Reverse Wrist Curl","bar",{rx:"15–20"}), E("Towel Hang","BW",{bw:true,unit:"sec",rx:"15–30"}), E("Wrist Roller","plate",{unit:"rds",rx:"3"}), E("Fat-Grip Hold","bar",{unit:"sec",rx:"20–40"}), E("Behind-the-Back Wrist Curl","bar",{rx:"15–20"}), E("Hand Gripper","other",{bw:true,rx:"10–15"})]},
   {g:"Core", core:[E("Hanging Knee Raise","BW",{bw:true}), E("Plank","BW",{bw:true,unit:"sec",rx:"30–60"}), E("Ab Wheel","BW",{bw:true}), E("Dead Bug","BW",{bw:true})],
     more:[E("Hanging Leg Raise","BW",{bw:true}), E("Cable Crunch","cable",{rx:"12–15"}), E("Side Plank","BW",{bw:true,unit:"sec",rx:"20–45"}), E("Copenhagen Plank","BW",{bw:true,unit:"sec",rx:"15–30"}), E("Hollow Hold","BW",{bw:true,unit:"sec",rx:"20–40"}), E("Landmine Rotation","bar"), E("Cable Woodchopper","cable"), E("Decline Sit-Up","BW",{bw:true})]},
-  {g:"Lower Back", core:[E("Back Extension","BW",{bw:true,note:"45° bench"}), E("Farmer's Carry","bar",{unit:"yd",rx:"40–60"}), E("Pallof Press","band",{bw:true})],
+  {g:"Lower Back", core:[E("Back Extension","BW",{bw:true,note:"45° bench"}), E("Farmer's Carry","other",{unit:"yd",rx:"40–60"}), E("Pallof Press","band",{bw:true})],
     more:[E("Reverse Hyper","machine"), E("Suitcase Carry","DB",{unit:"yd",rx:"30–50"}), E("Bird Dog","BW",{bw:true}), E("Superman Hold","BW",{bw:true,unit:"sec",rx:"20–30"}), E("Jefferson Curl","bar",{note:"very light"})]},
   {g:"Joint Health", core:[E("Band Pull-Apart","band",{bw:true,rx:"15–25"}), E("External Rotation","band",{bw:true,rx:"12–15"}), E("Wall Slide","BW",{bw:true,rx:"10–12"}), E("Hip 90/90","BW",{bw:true,rx:"6–8"})],
     more:[E("Face Pull","band",{rx:"15–20"}), E("Cuban Press","bar",{note:"empty bar",rx:"10–12"}), E("Terminal Knee Extension","band",{bw:true,rx:"15–20"}), E("Reverse Nordic","BW",{bw:true,rx:"5–8"}), E("Scap Push-Up","BW",{bw:true,rx:"10–15"}), E("Shoulder Dislocate","band",{bw:true,rx:"10–15"}), E("Couch Stretch","BW",{bw:true,unit:"sec",rx:"45–60"}), E("Cat-Cow","BW",{bw:true,rx:"8–10"}), E("Ankle Rocks","BW",{bw:true,rx:"10–15"})]},
-  {g:"Conditioning", core:[E("Farmer's Carry","bar",{unit:"yd",rx:"40–60"}), E("Barbell Complex","bar",{unit:"rds",note:"sq→press→row, light",rx:"3"}), E("Zone 2 Cardio","cardio",{bw:true,unit:"min",note:"easy pace",rx:"15–20",sets:1}), E("Burpees","BW",{bw:true,rx:"8–12"})],
+  {g:"Conditioning", core:[E("Farmer's Carry","other",{unit:"yd",rx:"40–60"}), E("Barbell Complex","bar",{unit:"rds",note:"sq→press→row, light",rx:"3"}), E("Zone 2 Cardio","cardio",{bw:true,unit:"min",note:"easy pace",rx:"15–20",sets:1}), E("Burpees","BW",{bw:true,rx:"8–12"})],
     more:[E("Rower","cardio",{bw:true,unit:"min",rx:"10–20",sets:1}), E("Assault Bike","cardio",{bw:true,unit:"min",rx:"10–15",sets:1}), E("Ski Erg","cardio",{bw:true,unit:"min",rx:"10–15",sets:1}), E("Stair Climber","cardio",{bw:true,unit:"min",rx:"10–20",sets:1}), E("Incline Treadmill Walk","cardio",{bw:true,unit:"min",rx:"15–30",sets:1}), E("Sled Push","other",{unit:"yd",rx:"20–40"}), E("Jump Rope","cardio",{bw:true,unit:"min",rx:"3–5"}), E("Battle Ropes","other",{bw:true,unit:"sec",rx:"20–30"}), E("Kettlebell Swing","KB",{rx:"15–20"}), E("Shadow Boxing","BW",{bw:true,unit:"min",rx:"2–3"})]},
 ];
 const XI = X_LIB.flatMap(G => [...G.core.map(x => ({...x, g:G.g, core:true})), ...G.more.map(x => ({...x, g:G.g, core:false}))]);
@@ -302,11 +302,11 @@ const TRI = [E("Dips","BW",{bw:true,note:"add weight when easy"}), E("Close-Grip
 const SWAPS = {
   "Barbell Row": ROWS,
   "Overhead Press": [E("Push Press","bar"), E("Seated DB Press","DB"), E("Z Press","bar"), E("Landmine Press","bar"), E("Arnold Press","DB"), E("Machine Shoulder Press","machine")],
-  "Barbell Curl": [E("EZ-Bar Curl","bar"), E("DB Curl","DB"), E("Hammer Curl","DB"), E("Drag Curl","bar"), E("Cable Curl","cable"), E("Incline DB Curl","DB"), E("Preacher Curl","machine")],
-  "JM Press": [E("Lying Triceps Extension","bar"), ...TRI],
+  "Barbell Curl": [E("EZ-Bar Curl","ez"), E("DB Curl","DB"), E("Hammer Curl","DB"), E("Drag Curl","bar"), E("Cable Curl","cable"), E("Incline DB Curl","DB"), E("Preacher Curl","machine")],
+  "JM Press": [E("Lying Triceps Ext. (EZ bar)","ez"), E("Lying Triceps Ext. (barbell)","bar"), ...TRI],
   "Front Squat": [E("Safety Bar Squat","bar"), E("Zercher Squat","bar"), E("Goblet Squat","DB",{rx:"8–10"}), E("Bulgarian Split Squat","bar",{rx:"8"}), E("Barbell Reverse Lunge","bar",{rx:"8"}), E("Hack Squat","machine",{rx:"8"}), E("Leg Press","machine",{rx:"8–10"}), E("Belt Squat","machine",{rx:"8"})],
   "Power Shrug": [E("Barbell Shrug","bar",{rx:"8–12"}), E("Rack Pull","bar",{note:"just below knee"}), E("DB Shrug","DB",{rx:"10–12"}), E("Trap Bar Shrug","bar",{rx:"8–12"}), E("Snatch-Grip High Pull","bar")],
-  "Lying Triceps Extension": [E("JM Press","bar",{rx:"8–10"}), ...TRI],
+  "Lying Triceps Ext. (EZ bar)": [E("Lying Triceps Ext. (barbell)","bar"), E("JM Press","bar",{rx:"8–10"}), ...TRI],
   "Face Pull / Band": [E("Band Pull-Apart","band",{bw:true,rx:"15–20"}), E("Cable Face Pull","cable"), E("Rear Delt Fly","DB",{rx:"12–15"}), E("Reverse Pec Deck","machine",{rx:"12–15"}), E("Y-Raise","DB",{rx:"10–12"})],
   "Incline Bench Press": [E("Incline DB Press","DB"), E("DB Bench Press","DB"), E("Chest Dips","BW",{bw:true,note:"lean forward",rx:"8–12"}), E("Floor Press","bar"), E("Landmine Press","bar"), E("Machine Chest Press","machine")],
   "RDL": [E("Good Morning","bar"), E("Single Leg RDL","bar",{rx:"8"}), E("B-Stance RDL","bar"), E("DB RDL","DB"), E("Nordic Curl","BW",{bw:true,rx:"5–8"}), E("GHR","machine",{bw:true,rx:"8–10"}), E("Lying Leg Curl","machine",{rx:"10–12"}), E("Seated Leg Curl","machine",{rx:"10–12"}), E("Cable Pull-Through","cable",{rx:"12–15"})],
@@ -328,7 +328,7 @@ const KEY = "abcx.v1";
 const fresh = () => ({
   v:1,
   settings:{unit:"lb", bar:45, round:5, incr:{squat:5,bench:5,deadlift:10}, repTarget:3, deloadScope:"cycle",
-    sound:true, vibrate:true, wake:true, theme:"dark", smallPlates:true},
+    sound:true, vibrate:true, wake:true, theme:"dark", smallPlates:true, ezBar:20},
   lifts:{squat:{top:null,miss:0}, bench:{top:null,miss:0}, deadlift:{top:null,miss:0}},
   next:"A", counts:{A:0,B:0,C:0,X:0}, sessions:[], last:{}, swaps:{}, myPicks:[], active:null,
   exportedAt:0, exportedCount:0, hideInstall:false,
@@ -337,6 +337,11 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch(e) { S = fresh(); }
 S = Object.assign(fresh(), S);
 S.settings = Object.assign(fresh().settings, S.settings);
+(function migrateLTE() {
+  const OLD = "Lying Triceps Extension", BB = "Lying Triceps Ext. (barbell)";
+  for (const k of Object.keys(S.last || {})) { if (k === OLD || k.endsWith("|" + OLD)) { const nk = k.slice(0, k.length - OLD.length) + BB; if (!S.last[nk]) S.last[nk] = S.last[k]; delete S.last[k]; } }
+  for (const k of Object.keys(S.swaps || {})) if (S.swaps[k] === OLD) S.swaps[k] = BB;
+})();
 let saveT = 0;
 const save = (now) => { clearTimeout(saveT); const w = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }; now ? w() : (saveT = setTimeout(w, 150)); };
 addEventListener("pagehide", () => save(true));
@@ -356,8 +361,9 @@ const rnd = w => { const r = S.settings.round || 5; return Math.round(w / r) * r
 /* Smallest jump the bar can make = 2 × smallest plate (lb: 5 with 2.5s, 10 without; kg: 2.5 / 5). */
 const sideStep = () => U() === "kg" ? (S.settings.smallPlates ? 1.25 : 2.5) : (S.settings.smallPlates ? 2.5 : 5);
 const barStep = () => Math.max(2 * sideStep(), +S.settings.round || 0);
-const snapBar = w => { const bar = +S.settings.bar || 0, st = barStep(); if (w <= bar) return bar; return bar + Math.round((w - bar) / st) * st; };
-const isBar = a => !a || a.eq === "bar";
+const barOf = a => a && a.eq === "ez" ? (+S.settings.ezBar || 0) : (+S.settings.bar || 0);
+const snapBar = (w, bar = +S.settings.bar || 0) => { const st = barStep(); if (w <= bar) return bar; return bar + Math.round((w - bar) / st) * st; };
+const isBar = a => !a || a.eq === "bar" || a.eq === "ez";
 const fmtW = w => w == null || w === "" ? "—" : (+w % 1 ? (+w).toFixed(1).replace(/\.0$/,"") : String(+w));
 const firstNum = s => { const m = String(s).match(/\d+/); return m ? +m[0] : null; };
 const dstr = ts => new Date(ts).toLocaleDateString(undefined, {month:"short", day:"numeric"});
@@ -365,8 +371,8 @@ const dlong = ts => new Date(ts).toLocaleDateString(undefined, {weekday:"short",
 const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
-function plates(total) {
-  const bar = +S.settings.bar || 0; if (!total || total <= bar) return "";
+function plates(total, bar = +S.settings.bar || 0) {
+  if (!total) return ""; if (Math.abs(total - bar) < 0.01) return "Empty bar"; if (total < bar) return `Less than the ${fmtW(bar)} ${U()} bar`;
   const set = (U() === "kg" ? [25,20,15,10,5,2.5,1.25] : [45,35,25,10,5,2.5]).filter(p => p >= sideStep());
   let side = (total - bar) / 2, out = [];
   for (const p of set) while (side >= p - 1e-9) { out.push(p); side -= p; }
@@ -401,7 +407,7 @@ function startSession(L) {
     const w = WORKOUTS[L], top = S.lifts[w.lift].top;
     s.primary = {lift:w.lift, top, sets:primarySets(top, p.deload)};
     s.acc = w.acc.map((d, i) => mkAcc(slotDef(L, i)));
-    if (p.deload) s.acc.forEach(a => a.sets.forEach(x => { if (x.w) x.w = isBar(a) ? snapBar(x.w * .6) : rnd(x.w * .6); }));
+    if (p.deload) s.acc.forEach(a => a.sets.forEach(x => { if (x.w) x.w = isBar(a) ? snapBar(x.w * .6, barOf(a)) : rnd(x.w * .6); }));
   }
   S.active = s; UI.focus = null; UI.xMenu = true; UI.tab = "today";
   save(); wake(true); render(); scrollTo(0,0);
@@ -554,7 +560,7 @@ function editor(s, f, st, title, tgt, withRpe, opts={}) {
       <div class="stp"><button data-a="w-">−</button><div class="mid"><input id="inW" inputmode="decimal" enterkeyhint="done" value="${st.w ?? ""}" placeholder="${wPh}"><span class="u">${U()}</span></div><button data-a="w+">+</button></div>
       <div class="stp"><button data-a="r-">−</button><div class="mid"><input id="inR" inputmode="numeric" enterkeyhint="done" value="${st.r ?? ""}" placeholder="—"><span class="u">${unit}</span></div><button data-a="r+">+</button></div>
     </div>
-    ${opts.plates && st.w ? `<div class="plates">${plates(+st.w)}</div>` : ""}
+    ${opts.plates ? `<div class="plates" id="plt" data-bar="${opts.bar}">${st.w ? plates(+st.w, opts.bar) : ""}</div>` : ""}
     ${withRpe ? `<div class="rpel"><span class="lbl">RPE${opts.lastSet ? " · last set" : ""}</span></div><div class="rpe">${RPES.map(x => `<button data-a="rpe" data-v="${x}" class="${(opts.rpeVal ?? st.rpe) === x ? "on" : ""}">${x}</button>`).join("")}</div>` : ""}
     <button class="btn pri big logb" data-a="log">${st.done ? "Update set ✓" : "Log set ✓"}</button>
   </div>`;
@@ -585,7 +591,7 @@ function viewSession() {
     }
     P.sets.forEach((st, j) => {
       const b = BUILD[j], f = ["p", j];
-      if (sameF(fo, f) && (P.top || P.sets.some(x => x.done) || st.w)) h += editor(s, f, st, b.k, `${Math.round(b.pct*100) === 100 ? "~90–95%" : "~" + Math.round(b.pct*100) + "%"} · ${b.reps} · RPE ${b.rpe}`, true, {plates:true});
+      if (sameF(fo, f) && (P.top || P.sets.some(x => x.done) || st.w)) h += editor(s, f, st, b.k, `${Math.round(b.pct*100) === 100 ? "~90–95%" : "~" + Math.round(b.pct*100) + "%"} · ${b.reps} · RPE ${b.rpe}`, true, {plates:true, bar:+S.settings.bar || 0});
       else h += setRow(s, f, st, b.k, j === 2 ? "top" : "");
     });
     h += `</div>`;
@@ -602,7 +608,7 @@ function viewSession() {
       ${a.cue ? `<div class="cue">${esc(a.cue)}</div>` : ""}</div>${a.slot ? `<button class="swapb" data-a="swap" data-slot="${a.slot}">⇄ Swap</button>` : ""}</div>`;
     a.sets.forEach((st, j) => {
       const f = [i, j];
-      if (sameF(fo, f)) h += editor(s, f, st, `Set ${j+1} of ${a.sets.length}`, `${esc(a.reps)}${a.unit !== "reps" ? " " + a.unit : ""}`, j === lastIdx, {lastSet:true, rpeVal:a.rpe});
+      if (sameF(fo, f)) h += editor(s, f, st, `Set ${j+1} of ${a.sets.length}`, `${esc(a.reps)}${a.unit !== "reps" ? " " + a.unit : ""}`, j === lastIdx, {lastSet:true, rpeVal:a.rpe, plates:isBar(a) && !a.bw, bar:barOf(a)});
       else h += setRow(s, f, st, `Set ${j+1}`);
     });
     h += `<div class="exf"><button data-a="addSet" data-i="${i}">+ Set</button>${a.sets.length > 1 ? `<button data-a="rmSet" data-i="${i}">− Set</button>` : ""}<span class="sp"></span>${L === "X" || a.custom ? `<button data-a="rmEx" data-i="${i}">Remove</button>` : ""}</div></div>`;
@@ -752,6 +758,7 @@ function viewSettings() {
     <div class="set-row"><div class="t">Units</div><div class="seg"><button data-a="unit" data-v="lb" class="${st.unit === "lb" ? "on" : ""}" style="padding:0 12px">lb</button><button data-a="unit" data-v="kg" class="${st.unit === "kg" ? "on" : ""}" style="padding:0 12px">kg</button></div></div>
     <div class="set-row"><div class="t">${st.unit === "kg" ? "1.25 kg" : "2.5 lb"} plates available?<small>${st.smallPlates ? `Smallest jump on the bar: ${st.unit === "kg" ? "2.5 kg" : "5 lb"}` : `No: barbell weights go up in ${st.unit === "kg" ? "5 kg" : "10 lb"} jumps (${st.unit === "kg" ? "2.5" : "5"} per side)`}</small></div><div class="seg"><button data-a="plates" data-v="1" class="${st.smallPlates ? "on" : ""}" style="padding:0 12px">Yes</button><button data-a="plates" data-v="0" class="${!st.smallPlates ? "on" : ""}" style="padding:0 12px">No</button></div></div>
     <div class="set-row"><div class="t">Bar weight</div><input class="num" data-set="bar" inputmode="decimal" value="${st.bar}"></div>
+    <div class="set-row"><div class="t">EZ curl bar weight</div><input class="num" data-set="ezBar" inputmode="decimal" value="${st.ezBar}"></div>
     <div class="set-row"><div class="t">Round weights to</div><input class="num" data-set="round" inputmode="decimal" value="${st.round}"></div>
     ${tog("sound","Rest timer beep")}${IOS ? "" : tog("vibrate","Rest timer vibrate")}${tog("wake","Keep screen on","during a session")}
     <div class="set-row"><div class="t">Theme</div><div class="seg"><button data-a="theme" data-v="dark" class="${st.theme === "dark" ? "on" : ""}" style="padding:0 10px">Dark</button><button data-a="theme" data-v="light" class="${st.theme === "light" ? "on" : ""}" style="padding:0 10px">Light</button></div></div></div>
@@ -804,7 +811,8 @@ document.addEventListener("input", e => {
     $("#pickOk").disabled = !v || clash; $("#pickMsg").textContent = clash ? "That name is taken by a built-in pick" : dup ? "Replaces your saved pick with this name" : ""; return; }
   if (t.id === "inNotes" && s) { s.notes = t.value; save(); }
   else if (t.id === "inSleep" && s) { s.sleep = t.value === "" ? null : +t.value.replace(",", "."); save(); }
-  else if ((t.id === "inW" || t.id === "inR") && s) { readEditor(); save(); }
+  else if ((t.id === "inW" || t.id === "inR") && s) { readEditor(); save();
+    const pl = $("#plt"); if (t.id === "inW" && pl) { const v = +t.value.replace(",", "."); pl.textContent = v ? plates(v, +pl.dataset.bar) : ""; } }
 });
 document.addEventListener("change", e => {
   const t = e.target, k = t.dataset.k, val = t.value === "" ? null : +String(t.value).replace(",", ".");
@@ -816,6 +824,7 @@ document.addEventListener("change", e => {
     case "incr": if (val) st.incr[k] = val; break;
     case "repTarget": if (val) st.repTarget = Math.round(val); break;
     case "bar": if (val != null) st.bar = val; break;
+    case "ezBar": if (val != null) st.ezBar = val; break;
     case "round": if (val) st.round = val; break;
     case "countA": if (val != null) S.counts.A = Math.max(0, Math.round(val)); break;
   }
@@ -825,8 +834,8 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id
 
 function bump(field, dir) {
   const s = S.active, f = currentFocus(s); if (!f) return; readEditor(); const st = getSet(s, f);
-  if (field === "w") { const onBar = f[0] === "p" || isBar(s.acc[f[0]]), step = onBar ? barStep() : (S.settings.round || 5);
-    st.w = Math.max(0, (+st.w || 0) + dir * step); if (onBar && st.w) st.w = snapBar(st.w); }
+  if (field === "w") { const a = f[0] === "p" ? null : s.acc[f[0]], onBar = isBar(a), step = onBar ? barStep() : (S.settings.round || 5);
+    st.w = Math.max(0, (+st.w || 0) + dir * step); if (onBar && st.w) st.w = snapBar(st.w, barOf(a)); }
   else st.r = Math.max(0, (+st.r || 0) + dir);
   UI.focus = f; save(); render();
 }
@@ -949,7 +958,7 @@ const ACT = {
     const s = S.active; if (s && s.primary) { const t = s.primary.sets[2]; if (!t.done && t.w) recomputePrimary(snapBar(t.w)); else s.primary.sets.forEach(x => { if (!x.done && x.w) x.w = snapBar(x.w); }); }
     save(); render(); toast(v ? "Small plates on" : "Weights now rounded for no small plates"); },
   unit: el => { const u = el.dataset.v, st = S.settings; if (st.unit === u) return; st.unit = u;
-    if (u === "kg") { st.bar = 20; st.round = 2.5; st.incr = {squat:2.5, bench:2.5, deadlift:5}; } else { st.bar = 45; st.round = 5; st.incr = {squat:5, bench:5, deadlift:10}; }
+    if (u === "kg") { st.bar = 20; st.ezBar = 10; st.round = 2.5; st.incr = {squat:2.5, bench:2.5, deadlift:5}; } else { st.bar = 45; st.ezBar = 20; st.round = 5; st.incr = {squat:5, bench:5, deadlift:10}; }
     save(); render(); toast("Units changed. Existing numbers aren't converted."); },
   theme: el => { S.settings.theme = el.dataset.v; save(); render(); },
   export: () => doExport(),
