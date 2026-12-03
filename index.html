@@ -234,7 +234,7 @@ const BUILD = [
 const A = (n, sets, reps, rpe, rest, extra={}) => ({n, sets, reps, rpe, rest, ...extra});
 const WORKOUTS = {
   A:{name:"Squat Focus", lift:"squat", acc:[A("Barbell Row",3,"8","7–8",120), A("Overhead Press",2,"8","7–8",120), A("Barbell Curl",2,"10–12","8",90), A("JM Press",2,"8–10","7–8",90)]},
-  B:{name:"Press Focus", lift:"bench", acc:[A("Front Squat",3,"6","7",150), A("Power Shrug",3,"5","8",120,{cue:"Pins above knee · drive hips, shrug hard"}), A("Lying Triceps Extension",2,"10–12","8",90), A("Face Pull / Band",2,"12","8",90)]},
+  B:{name:"Press Focus", lift:"bench", acc:[A("Front Squat",3,"6","7",150), A("Power Shrug",3,"5","8",120,{cue:"Pins above knee · drive hips, shrug hard"}), A("Lying Triceps Extension",2,"10–12","8",90), A("Face Pull / Band",2,"12","8",90,{eq:"band"})]},
   C:{name:"Deadlift Focus", lift:"deadlift", acc:[A("Incline Bench Press",3,"8","7–8",120), A("RDL",2,"10","7",120), A("Barbell Row",2,"10","7",120), A("Chin-Up",3,"AMRAP","8–9",120,{cue:"Stop before form breaks", bw:true})]},
 };
 /* X day library: "core" shows as chips (home-gym friendly); "more" opens from the + button. */
@@ -316,7 +316,7 @@ const slotDef = (L, i) => {
   const base = WORKOUTS[L].acc[i], slot = `${L}:${i}`, pick = (S.swaps || {})[slot];
   const alt = pick && pick !== base.n ? (SWAPS[base.n] || []).find(x => x.n === pick) : null;
   if (!alt) return {...base, slot};
-  return {...base, n:alt.n, reps:alt.rx || base.reps, bw:!!alt.bw, unit:alt.unit || "reps", cue:alt.note || "", slot, swapped:true, base:base.n};
+  return {...base, n:alt.n, eq:alt.eq, reps:alt.rx || base.reps, bw:!!alt.bw, unit:alt.unit || "reps", cue:alt.note || "", slot, swapped:true, base:base.n};
 };
 const lastFor = (n, slot) => (slot && S.last[slot + "|" + n]) || S.last[n] || null;
 
@@ -328,7 +328,7 @@ const KEY = "abcx.v1";
 const fresh = () => ({
   v:1,
   settings:{unit:"lb", bar:45, round:5, incr:{squat:5,bench:5,deadlift:10}, repTarget:3, deloadScope:"cycle",
-    sound:true, vibrate:true, wake:true, theme:"dark"},
+    sound:true, vibrate:true, wake:true, theme:"dark", smallPlates:true},
   lifts:{squat:{top:null,miss:0}, bench:{top:null,miss:0}, deadlift:{top:null,miss:0}},
   next:"A", counts:{A:0,B:0,C:0,X:0}, sessions:[], last:{}, swaps:{}, myPicks:[], active:null,
   exportedAt:0, exportedCount:0, hideInstall:false,
@@ -353,6 +353,11 @@ const U = () => S.settings.unit;
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const IOS_SAFARI = IOS && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
 const rnd = w => { const r = S.settings.round || 5; return Math.round(w / r) * r; };
+/* Smallest jump the bar can make = 2 × smallest plate (lb: 5 with 2.5s, 10 without; kg: 2.5 / 5). */
+const sideStep = () => U() === "kg" ? (S.settings.smallPlates ? 1.25 : 2.5) : (S.settings.smallPlates ? 2.5 : 5);
+const barStep = () => Math.max(2 * sideStep(), +S.settings.round || 0);
+const snapBar = w => { const bar = +S.settings.bar || 0, st = barStep(); if (w <= bar) return bar; return bar + Math.round((w - bar) / st) * st; };
+const isBar = a => !a || a.eq === "bar";
 const fmtW = w => w == null || w === "" ? "—" : (+w % 1 ? (+w).toFixed(1).replace(/\.0$/,"") : String(+w));
 const firstNum = s => { const m = String(s).match(/\d+/); return m ? +m[0] : null; };
 const dstr = ts => new Date(ts).toLocaleDateString(undefined, {month:"short", day:"numeric"});
@@ -362,7 +367,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6
 
 function plates(total) {
   const bar = +S.settings.bar || 0; if (!total || total <= bar) return "";
-  const set = U() === "kg" ? [25,20,15,10,5,2.5,1.25] : [45,35,25,10,5,2.5];
+  const set = (U() === "kg" ? [25,20,15,10,5,2.5,1.25] : [45,35,25,10,5,2.5]).filter(p => p >= sideStep());
   let side = (total - bar) / 2, out = [];
   for (const p of set) while (side >= p - 1e-9) { out.push(p); side -= p; }
   return out.length ? out.join(" · ") + " / side" + (side > 0.01 ? " (+" + fmtW(side) + ")" : "") : "";
@@ -383,11 +388,11 @@ function mkAcc(def, extra={}) {
   const last = lastFor(def.n, def.slot) || {};
   const r = last.r ?? firstNum(def.reps);
   const w = def.bw ? (last.w ?? null) : (last.w ?? null);
-  return {n:def.n, reps:def.reps, rpeT:def.rpe, rest:def.rest||90, cue:def.cue||"", unit:def.unit||"reps", bw:!!def.bw, g:def.g||null, slot:def.slot||null, base:def.base||null,
+  return {n:def.n, reps:def.reps, rpeT:def.rpe, rest:def.rest||90, cue:def.cue||"", unit:def.unit||"reps", bw:!!def.bw, g:def.g||null, slot:def.slot||null, base:def.base||null, eq:def.eq || (def.bw ? "BW" : "bar"),
     sets:Array.from({length:def.sets}, () => ({w, r, done:false})), rpe:null, ...extra};
 }
 function primarySets(top, deload) {
-  return BUILD.map(b => ({k:b.k, w: top ? rnd(top * (deload ? .6 : 1) * b.pct) : null, r:b.r, rpe:null, done:false}));
+  return BUILD.map(b => ({k:b.k, w: top ? snapBar(top * (deload ? .6 : 1) * b.pct) : null, r:b.r, rpe:null, done:false}));
 }
 function startSession(L) {
   const p = planFor(L);
@@ -396,7 +401,7 @@ function startSession(L) {
     const w = WORKOUTS[L], top = S.lifts[w.lift].top;
     s.primary = {lift:w.lift, top, sets:primarySets(top, p.deload)};
     s.acc = w.acc.map((d, i) => mkAcc(slotDef(L, i)));
-    if (p.deload) s.acc.forEach(a => a.sets.forEach(x => { if (x.w) x.w = rnd(x.w * .6); }));
+    if (p.deload) s.acc.forEach(a => a.sets.forEach(x => { if (x.w) x.w = isBar(a) ? snapBar(x.w * .6) : rnd(x.w * .6); }));
   }
   S.active = s; UI.focus = null; UI.xMenu = true; UI.tab = "today";
   save(); wake(true); render(); scrollTo(0,0);
@@ -422,10 +427,10 @@ function outcome(s) {
   if (!t.done || !t.w) return {type:"none", lift, text:"Top set not logged · weights unchanged"};
   if (s.deload) return {type:"deload", lift, next:L.top, text:"Deload session · weights unchanged"};
   const inc = +S.settings.incr[lift] || 5, tgt = +S.settings.repTarget || 3, w = +t.w, r = +t.r || 0, rpe = t.rpe;
-  if (r >= tgt && rpe != null && rpe <= 7) return {type:"add", lift, next:w + inc, miss:0, text:`Hit at RPE ${rpe} → next top set ${fmtW(w+inc)} ${U()} (+${inc})`};
+  if (r >= tgt && rpe != null && rpe <= 7) { const nx = snapBar(w + Math.max(inc, barStep())), d = nx - w; return {type:"add", lift, next:nx, miss:0, text:`Hit at RPE ${rpe} → next top set ${fmtW(nx)} ${U()} (+${fmtW(d)})`}; }
   if (r >= tgt) return {type:"hold", lift, next:w, miss:0, text:`Hit${rpe!=null?` at RPE ${rpe}`:""} → repeat ${fmtW(w)} ${U()} next time`};
   const miss = (L.miss || 0) + 1;
-  if (miss >= 3) { const nx = rnd(w * .9); return {type:"drop", lift, next:nx, miss:0, text:`3rd miss in a row → drop 10% to ${fmtW(nx)} ${U()} and rebuild`}; }
+  if (miss >= 3) { const nx = snapBar(w * .9); return {type:"drop", lift, next:nx, miss:0, text:`3rd miss in a row → drop 10% to ${fmtW(nx)} ${U()} and rebuild`}; }
   return {type:"miss", lift, next:w, miss, text:`Missed (${miss} in a row) → repeat ${fmtW(w)} ${U()}`};
 }
 
@@ -496,7 +501,7 @@ function viewToday() {
   if (S.active) return viewSession();
   setTitle("A/B/C + X", "");
   const L = S.next, w = WORKOUTS[L], p = planFor(L), top = S.lifts[w.lift].top;
-  const pt = top ? `top set <span class="m" style="color:var(--ink);font-weight:700">${fmtW(p.deload ? rnd(top*.6) : top)} ${U()} × 3–5</span>` : "you'll enter your top set when you start";
+  const pt = top ? `top set <span class="m" style="color:var(--ink);font-weight:700">${fmtW(p.deload ? snapBar(top*.6) : top)} ${U()} × 3–5</span>` : "you'll enter your top set when you start";
   const recent = S.sessions.slice(-10).map(s => `<span class="${s.letter === "X" ? "x" : ""}">${s.letter}</span>`).join("");
   const lifts = Object.keys(LIFTS).map(k => {
     const last = [...S.sessions].reverse().find(s => s.primary && s.primary.lift === k && s.primary.top);
@@ -745,6 +750,7 @@ function viewSettings() {
     <div class="set-row"><div class="t">A sessions done<small>sets when the next deload lands</small></div><input class="num" data-set="countA" inputmode="numeric" value="${S.counts.A}"></div></div>
   <div class="card"><div class="lbl" style="margin-bottom:4px">Gym</div>
     <div class="set-row"><div class="t">Units</div><div class="seg"><button data-a="unit" data-v="lb" class="${st.unit === "lb" ? "on" : ""}" style="padding:0 12px">lb</button><button data-a="unit" data-v="kg" class="${st.unit === "kg" ? "on" : ""}" style="padding:0 12px">kg</button></div></div>
+    <div class="set-row"><div class="t">${st.unit === "kg" ? "1.25 kg" : "2.5 lb"} plates available?<small>${st.smallPlates ? `Smallest jump on the bar: ${st.unit === "kg" ? "2.5 kg" : "5 lb"}` : `No: barbell weights go up in ${st.unit === "kg" ? "5 kg" : "10 lb"} jumps (${st.unit === "kg" ? "2.5" : "5"} per side)`}</small></div><div class="seg"><button data-a="plates" data-v="1" class="${st.smallPlates ? "on" : ""}" style="padding:0 12px">Yes</button><button data-a="plates" data-v="0" class="${!st.smallPlates ? "on" : ""}" style="padding:0 12px">No</button></div></div>
     <div class="set-row"><div class="t">Bar weight</div><input class="num" data-set="bar" inputmode="decimal" value="${st.bar}"></div>
     <div class="set-row"><div class="t">Round weights to</div><input class="num" data-set="round" inputmode="decimal" value="${st.round}"></div>
     ${tog("sound","Rest timer beep")}${IOS ? "" : tog("vibrate","Rest timer vibrate")}${tog("wake","Keep screen on","during a session")}
@@ -819,7 +825,8 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id
 
 function bump(field, dir) {
   const s = S.active, f = currentFocus(s); if (!f) return; readEditor(); const st = getSet(s, f);
-  if (field === "w") { const step = S.settings.round || 5; st.w = Math.max(0, (+st.w || 0) + dir * step); }
+  if (field === "w") { const onBar = f[0] === "p" || isBar(s.acc[f[0]]), step = onBar ? barStep() : (S.settings.round || 5);
+    st.w = Math.max(0, (+st.w || 0) + dir * step); if (onBar && st.w) st.w = snapBar(st.w); }
   else st.r = Math.max(0, (+st.r || 0) + dir);
   UI.focus = f; save(); render();
 }
@@ -840,7 +847,7 @@ function logSet() {
 }
 function recomputePrimary(top) {
   const s = S.active, P = s.primary; P.top = P.top || top;
-  P.sets.forEach((x, j) => { if (!x.done) x.w = rnd(top * (j === 2 ? 1 : BUILD[j].pct * 1)); });
+  P.sets.forEach((x, j) => { if (!x.done) x.w = snapBar(top * (j === 2 ? 1 : BUILD[j].pct)); });
 }
 
 const ACT = {
@@ -859,8 +866,8 @@ const ACT = {
     UI.focus = f; save(); render(); },
   log: () => logSet(),
   setTop: () => { const v = +($("#inTop").value || "").replace(",", "."); if (!v) return toast("Enter a weight first"); recomputePrimary(v); S.active.primary.top = v; save(); render(); },
-  "top+": () => { const P = S.active.primary; readEditor(); recomputePrimary((+P.sets[2].w || 0) + (S.settings.round || 5)); save(); render(); },
-  "top-": () => { const P = S.active.primary; readEditor(); recomputePrimary(Math.max(0, (+P.sets[2].w || 0) - (S.settings.round || 5))); save(); render(); },
+  "top+": () => { const P = S.active.primary; readEditor(); recomputePrimary((+P.sets[2].w || 0) + barStep()); save(); render(); },
+  "top-": () => { const P = S.active.primary; readEditor(); recomputePrimary(Math.max(0, (+P.sets[2].w || 0) - barStep())); save(); render(); },
   addSet: el => { const a = S.active.acc[+el.dataset.i], l = a.sets[a.sets.length - 1] || {}; a.sets.push({w:l.w ?? null, r:l.r ?? null, done:false}); save(); render(); },
   rmSet: el => { const a = S.active.acc[+el.dataset.i]; const j = a.sets.map(x => x.done).lastIndexOf(false); if (j >= 0 && a.sets.length > 1) a.sets.splice(j, 1); else if (a.sets.length > 1) a.sets.pop(); UI.focus = null; save(); render(); },
   rmEx: el => { S.active.acc.splice(+el.dataset.i, 1); UI.focus = null; save(); render(); },
@@ -937,6 +944,10 @@ const ACT = {
   delSessGo: el => { S.sessions = S.sessions.filter(x => x.id !== el.dataset.id); closeSheet(); save(true); render(); toast("Deleted"); },
   tog: el => { const k = el.dataset.k; S.settings[k] = !S.settings[k]; save(); render(); },
   dscope: el => { S.settings.deloadScope = el.dataset.v; save(); render(); },
+  plates: el => { const v = el.dataset.v === "1"; if (S.settings.smallPlates === v) return; S.settings.smallPlates = v;
+    Object.values(S.lifts).forEach(l => { if (l.top) l.top = snapBar(l.top); });
+    const s = S.active; if (s && s.primary) { const t = s.primary.sets[2]; if (!t.done && t.w) recomputePrimary(snapBar(t.w)); else s.primary.sets.forEach(x => { if (!x.done && x.w) x.w = snapBar(x.w); }); }
+    save(); render(); toast(v ? "Small plates on" : "Weights now rounded for no small plates"); },
   unit: el => { const u = el.dataset.v, st = S.settings; if (st.unit === u) return; st.unit = u;
     if (u === "kg") { st.bar = 20; st.round = 2.5; st.incr = {squat:2.5, bench:2.5, deadlift:5}; } else { st.bar = 45; st.round = 5; st.incr = {squat:5, bench:5, deadlift:10}; }
     save(); render(); toast("Units changed. Existing numbers aren't converted."); },
