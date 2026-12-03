@@ -511,7 +511,7 @@ function viewToday() {
   if (S.active) return viewSession();
   setTitle("A/B/C + X", "");
   const L = S.next, w = WORKOUTS[L], p = planFor(L), top = S.lifts[w.lift].top;
-  const pt = top ? `top set <span class="m" style="color:var(--ink);font-weight:700">${fmtW(p.deload ? snapBar(top*.6) : top)} ${U()} × 3–5</span>` : "you'll enter your top set when you start";
+  const pt = top ? `Top set <span class="m" style="color:var(--ink);font-weight:700;white-space:nowrap">${fmtW(p.deload ? snapBar(top*.6) : top)} ${U()} × 3–5</span>` : "you'll enter your top set when you start";
   const recent = S.sessions.slice(-10).map(s => `<span class="${s.letter === "X" ? "x" : ""}">${s.letter}</span>`).join("");
   const lifts = Object.keys(LIFTS).map(k => {
     const last = [...S.sessions].reverse().find(s => s.primary && s.primary.lift === k && s.primary.top);
@@ -532,7 +532,7 @@ function viewToday() {
   <div class="card next">
     <div class="lbl">Next up${L === "A" ? ` · A #${p.num}` : ` · ${L} #${p.num}`}</div>
     <div class="big" style="margin-top:10px"><div class="badge bl">${L}</div>
-      <div><h2>${w.name}</h2><div class="muted">${LIFTS[w.lift]} · ${pt}</div></div></div>
+      <div><h2>${w.name}</h2><div class="muted">${LIFTS[w.lift]}</div><div class="muted" style="margin-top:2px">${pt}</div></div></div>
     ${p.deload ? `<div class="deload">DELOAD · all loads −40% this session</div>` : `<div class="muted small" style="margin-top:12px">${untilDeload() === 1 ? "Next A is a deload" : `Deload in ${untilDeload()} A sessions`}</div>`}
     <button class="btn pri big" style="margin-top:14px" data-a="start" data-l="${L}">Start ${L}</button>
     <div class="row" style="margin-top:8px">
