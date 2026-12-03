@@ -1,5 +1,5 @@
 // Offline cache for the A/B/C + X tracker. Bump VERSION when files change.
-const VERSION = "abcx-v8";
+const VERSION = "abcx-v9";
 const FILES = ["./", "index.html", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/maskable-512.png",
   "fonts/inter-latin-400-normal.woff2", "fonts/inter-latin-500-normal.woff2",

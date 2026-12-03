@@ -599,7 +599,7 @@ function viewSession() {
     P.sets.forEach((st, j) => {
       const b = BUILD[j], f = ["p", j], last = j === P.sets.length - 1;
       const canBonus = j >= 2 && last && nB < MAX_BONUS;
-      const tgt = b ? `${Math.round(b.pct*100) === 100 ? "~90–95%" : "~" + Math.round(b.pct*100) + "%"} · ${b.reps} · RPE ${b.rpe}` : "same as top set";
+      const tgt = b ? `${Math.round(b.pct*100) === 100 ? "~90–95%" : "~" + Math.round(b.pct*100) + "%"} · ${b.reps} · RPE ${b.rpe}` : "";
       if (sameF(fo, f) && (P.top || P.sets.some(x => x.done) || st.w)) h += editor(s, f, st, st.k, tgt, true, {plates:true, bar:+S.settings.bar || 0, bonus:canBonus, removable:j >= 3 && !st.done});
       else h += setRow(s, f, st, st.k, j === 2 ? "top" : "");
     });
