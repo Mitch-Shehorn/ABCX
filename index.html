@@ -101,7 +101,10 @@ h3{font-size:17px;font-weight:700}
 .prim .exh h3::before{content:"";width:4px;height:18px;background:var(--acc);border-radius:2px}
 .topw{display:flex;align-items:center;gap:8px;padding:0 14px 12px;flex-wrap:wrap}
 .set{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 14px;border-top:1px solid var(--line);width:100%;text-align:left}
-.set .k{width:74px;font-weight:700;font-size:14px;flex:none}
+.set .k{min-width:74px;font-weight:700;font-size:14px;flex:none}
+.btn.alt{background:none;border:1.5px solid var(--acc);color:var(--ink);margin-top:8px}
+.edx{display:flex;justify-content:flex-end;margin-top:6px}
+.edx button{font-size:13px;font-weight:700;color:var(--mid);min-height:36px;padding:0 8px}
 .set .v{font-family:Mono,monospace;font-size:16px;flex:1}
 .set .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center}
 .set.done .ck{background:var(--good);border-color:var(--good);color:#000}
@@ -226,6 +229,7 @@ tr.dl td{color:var(--acc)}
 {
 /* ================= program data ================= */
 const LIFTS = {squat:"Back Squat", bench:"Bench Press", deadlift:"Deadlift"};
+const MAX_BONUS = 5;
 const BUILD = [
   {k:"Groove", pct:.775, reps:"8–10", rpe:"6", r:8, rest:120, note:"Tempo / feel"},
   {k:"Bridge", pct:.875, reps:"5–6", rpe:"7–8", r:5, rest:150, note:""},
@@ -563,6 +567,8 @@ function editor(s, f, st, title, tgt, withRpe, opts={}) {
     ${opts.plates ? `<div class="plates" id="plt" data-bar="${opts.bar}">${st.w ? plates(+st.w, opts.bar) : ""}</div>` : ""}
     ${withRpe ? `<div class="rpel"><span class="lbl">RPE${opts.lastSet ? " · last set" : ""}</span></div><div class="rpe">${RPES.map(x => `<button data-a="rpe" data-v="${x}" class="${(opts.rpeVal ?? st.rpe) === x ? "on" : ""}">${x}</button>`).join("")}</div>` : ""}
     <button class="btn pri big logb" data-a="log">${st.done ? "Update set ✓" : "Log set ✓"}</button>
+    ${opts.bonus ? `<button class="btn big alt" data-a="logBonus">${st.done ? "Add a bonus set" : "Log set and add a bonus set"}</button>` : ""}
+    ${opts.removable ? `<div class="edx"><button data-a="rmBonus">Remove this bonus set</button></div>` : ""}
   </div>`;
 }
 
@@ -589,10 +595,13 @@ function viewSession() {
       h += `<div class="topw"><span class="lbl">Today's top</span><span class="sp"></span>
         <button class="btn sm" data-a="top-">−</button><span class="m" style="font-weight:700;font-size:18px;min-width:64px;text-align:center">${fmtW(P.sets[2].w)}</span><button class="btn sm" data-a="top+">+</button></div>`;
     }
+    const nB = P.sets.length - 3;
     P.sets.forEach((st, j) => {
-      const b = BUILD[j], f = ["p", j];
-      if (sameF(fo, f) && (P.top || P.sets.some(x => x.done) || st.w)) h += editor(s, f, st, b.k, `${Math.round(b.pct*100) === 100 ? "~90–95%" : "~" + Math.round(b.pct*100) + "%"} · ${b.reps} · RPE ${b.rpe}`, true, {plates:true, bar:+S.settings.bar || 0});
-      else h += setRow(s, f, st, b.k, j === 2 ? "top" : "");
+      const b = BUILD[j], f = ["p", j], last = j === P.sets.length - 1;
+      const canBonus = j >= 2 && last && nB < MAX_BONUS;
+      const tgt = b ? `${Math.round(b.pct*100) === 100 ? "~90–95%" : "~" + Math.round(b.pct*100) + "%"} · ${b.reps} · RPE ${b.rpe}` : "same as top set";
+      if (sameF(fo, f) && (P.top || P.sets.some(x => x.done) || st.w)) h += editor(s, f, st, st.k, tgt, true, {plates:true, bar:+S.settings.bar || 0, bonus:canBonus, removable:j >= 3 && !st.done});
+      else h += setRow(s, f, st, st.k, j === 2 ? "top" : "");
     });
     h += `</div>`;
   }
@@ -843,20 +852,20 @@ function logSet() {
   const s = S.active, f = currentFocus(s); if (!f) return; readEditor(); const st = getSet(s, f);
   const wasDone = st.done; st.done = true;
   let rest = 90, label = "";
-  if (f[0] === "p") { rest = BUILD[f[1]].rest; label = BUILD[f[1]].k; }
+  if (f[0] === "p") { rest = (BUILD[f[1]] || BUILD[2]).rest; label = st.k; }
   else { const a = s.acc[f[0]]; rest = s.letter === "X" ? 90 : a.rest; label = a.n;
     if (s.letter === "X" && UI.xMenu && !wasDone) UI.xMenu = false;
     for (let j = f[1] + 1; j < a.sets.length; j++) { const n = a.sets[j]; if (!n.done) { n.w = st.w; if (n.r == null) n.r = st.r; } } }
   UI.focus = null; save();
   const nf = currentFocus(s);
   if (s.circuit && f[0] !== "p" && nf && nf[0] !== "p") rest = nf[1] === f[1] ? 15 : 90;
-  if (!wasDone && nf) { const nlabel = nf[0] === "p" ? `next: ${BUILD[nf[1]].k}` : (s.circuit && nf[1] !== f[1] ? `round ${nf[1] + 1} · ` : "next: ") + s.acc[nf[0]].n; startTimer(rest, nlabel); }
+  if (!wasDone && nf) { const nlabel = nf[0] === "p" ? `next: ${s.primary.sets[nf[1]].k}` : (s.circuit && nf[1] !== f[1] ? `round ${nf[1] + 1} · ` : "next: ") + s.acc[nf[0]].n; startTimer(rest, nlabel); }
   render();
   requestAnimationFrame(() => { const ed = $("#ed"); if (ed) ed.scrollIntoView({behavior:"smooth", block:"center"}); });
 }
 function recomputePrimary(top) {
   const s = S.active, P = s.primary; P.top = P.top || top;
-  P.sets.forEach((x, j) => { if (!x.done) x.w = snapBar(top * (j === 2 ? 1 : BUILD[j].pct)); });
+  P.sets.forEach((x, j) => { if (!x.done && j < 3) x.w = snapBar(top * (j === 2 ? 1 : BUILD[j].pct)); });
 }
 
 const ACT = {
@@ -874,6 +883,15 @@ const ACT = {
     if (f[0] === "p") { const st = getSet(s, f); st.rpe = st.rpe === v ? null : v; } else { const a = s.acc[f[0]]; a.rpe = a.rpe === v ? null : v; }
     UI.focus = f; save(); render(); },
   log: () => logSet(),
+  logBonus: () => { const s = S.active, f = currentFocus(s); if (!f || f[0] !== "p") return; readEditor();
+    const P = s.primary, st = getSet(s, f), n = P.sets.length - 2; if (n > MAX_BONUS) return;
+    const wasDone = st.done; st.done = true;
+    P.sets.push({k:`Bonus set ${n}`, w:st.w, r:st.r, rpe:null, done:false, bonus:true});
+    UI.focus = ["p", P.sets.length - 1]; save();
+    if (!wasDone) startTimer(BUILD[2].rest, `next: Bonus set ${n}`);
+    render(); requestAnimationFrame(() => $("#ed")?.scrollIntoView({behavior:"smooth", block:"center"})); },
+  rmBonus: () => { const s = S.active, f = currentFocus(s); if (!f || f[0] !== "p" || f[1] < 3) return;
+    const st = getSet(s, f); if (st.done) return; s.primary.sets.splice(f[1], 1); UI.focus = null; save(); render(); },
   setTop: () => { const v = +($("#inTop").value || "").replace(",", "."); if (!v) return toast("Enter a weight first"); recomputePrimary(v); S.active.primary.top = v; save(); render(); },
   "top+": () => { const P = S.active.primary; readEditor(); recomputePrimary((+P.sets[2].w || 0) + barStep()); save(); render(); },
   "top-": () => { const P = S.active.primary; readEditor(); recomputePrimary(Math.max(0, (+P.sets[2].w || 0) - barStep())); save(); render(); },
