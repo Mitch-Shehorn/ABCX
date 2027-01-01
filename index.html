@@ -131,8 +131,11 @@ h3{font-size:17px;font-weight:700}
 .exf button{font-size:13px;font-weight:700;color:var(--mid);min-height:36px;padding:0 10px;border-radius:8px;background:var(--chip)}
 textarea{width:100%;min-height:90px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:12px;font-size:16px;resize:vertical}
 
-.pair{border-left:3px solid var(--acc);padding-left:10px;margin-bottom:12px}
-.pair>.lbl{padding:2px 0 8px}
+.pair{border-left:3px solid var(--line);padding-left:10px;margin-bottom:12px}
+.pair.on{border-color:var(--acc)}
+.ssr{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left}
+.ssr small{display:block;font-size:13px;color:var(--mid)}
+.pair>.ssr:not(:last-child){margin-bottom:8px}
 .pair>.card:last-child{margin-bottom:0}
 
 /* X menu */
@@ -255,6 +258,9 @@ const SPLIT = {
 };
 const PROGS = {abc:ABC, split:SPLIT};
 const PAIR_REST = 30;
+/* Supersets are opt-in per workout. The choice is remembered until it's changed. */
+const ssKey = (m, L) => `${m || "abc"}:${L}`;
+const ssOn = (m, L) => !!S.settings.ss[ssKey(m, L)];
 const mode = () => S.settings.mode === "split" ? "split" : "abc";
 const prog = m => PROGS[m || "abc"] || ABC;
 const letters = () => Object.keys(prog(mode()));
@@ -388,7 +394,7 @@ const RPES = [6,7,7.5,8,8.5,9,9.5,10];
 const KEY = "abcx.v1";
 const fresh = () => ({
   v:2,
-  settings:{mode:"abc", supersets:true, unit:"lb", bar:45, round:5, incr:{squat:5,bench:5,deadlift:10,press:5}, repTarget:3, deloadScope:"cycle",
+  settings:{mode:"abc", ss:{}, unit:"lb", bar:45, round:5, incr:{squat:5,bench:5,deadlift:10,press:5}, repTarget:3, deloadScope:"cycle",
     sound:true, vibrate:true, wake:true, theme:"dark", smallPlates:true, ezBar:20},
   lifts:{squat:{top:null,miss:0}, bench:{top:null,miss:0}, deadlift:{top:null,miss:0}, press:{top:null,miss:0}},
   next:"A", counts:{A:0,B:0,C:0,D:0,X:0}, sessions:[], last:{}, swaps:{}, myPicks:[], active:null,
@@ -482,12 +488,13 @@ function startSession(L) {
   S.active = s; UI.focus = null; UI.xMenu = true; UI.tab = "today";
   save(); wake(true); render(); scrollTo(0,0);
 }
-/* Index one past the superset group starting at i (i + 1 when it isn't one). */
-function pairEnd(s, i) {
+/* Index one past the suggested pair starting at i (i + 1 when there isn't one). */
+function groupEnd(s, i) {
   let e = i + 1; const p = s.acc[i].pair;
-  if (p && S.settings.supersets && !s.circuit) while (e < s.acc.length && s.acc[e].pair === p) e++;
+  if (p) while (e < s.acc.length && s.acc[e].pair === p) e++;
   return e;
 }
+const pairEnd = (s, i) => ssOn(s.mode, s.letter) ? groupEnd(s, i) : i + 1;
 function setsOrder(s) {
   const out = [];
   if (s.primary && (s.primary.top || s.primary.sets.some(x => x.w != null || x.done))) s.primary.sets.forEach((x, j) => out.push(["p", j]));
@@ -649,6 +656,10 @@ function editor(s, f, st, title, tgt, withRpe, opts={}) {
   </div>`;
 }
 
+function ssRow(m, L) {
+  const on = ssOn(m, L);
+  return `<button class="ssr" data-a="ss" data-m="${m}" data-l="${L}" role="switch" aria-checked="${on}"><span class="sp"><b>Superset these two</b><small>${on ? `On: alternate sets, ${PAIR_REST} s between, then full rest` : "Off: finish one, then the other"}</small></span><span class="tog ${on ? "on" : ""}"></span></button>`;
+}
 function viewSession() {
   const s = S.active, L = s.letter, fo = currentFocus(s);
   const w = L === "X" ? null : prog(s.mode)[L];
@@ -688,8 +699,8 @@ function viewSession() {
   s.acc.forEach((a, i) => {
     const lastIdx = a.sets.length - 1;
     const lt = lastFor(a.n, a.slot, a.reps);
-    const inPair = a.pair && S.settings.supersets && !s.circuit, pairFirst = inPair && (!i || s.acc[i-1].pair !== a.pair) && pairEnd(s, i) > i + 1, pairLast = inPair && i && s.acc[i-1].pair === a.pair && (!s.acc[i+1] || s.acc[i+1].pair !== a.pair);
-    if (pairFirst) h += `<div class="pair"><div class="lbl">Superset · ${PAIR_REST} s between, then full rest</div>`;
+    const pairFirst = a.pair && s.acc[i-1]?.pair !== a.pair && groupEnd(s, i) > i + 1, pairLast = a.pair && s.acc[i-1]?.pair === a.pair && s.acc[i+1]?.pair !== a.pair;
+    if (pairFirst) h += `<div class="pair ${ssOn(s.mode, L) ? "on" : ""}">${ssRow(s.mode, L)}`;
     h += `<div class="card ex"><div class="exh"><div class="t"><h3>${esc(a.n)}${a.g ? ` <span class="pill">${esc(a.g)}</span>` : ""}${a.base ? ` <span class="pill">swap</span>` : ""}</h3>
       <div class="rx">${a.sets.length}×${esc(a.reps)}${a.rpeT ? ` · RPE ${esc(a.rpeT)}` : ""}${a.rpe != null ? ` · <span style="color:var(--ink)">logged @${a.rpe}</span>` : ""}</div>
       ${lt && (lt.w != null || lt.r != null) ? `<div class="cue">Last time: ${lt.w != null ? fmtW(lt.w) + (a.unit === "reps" ? " × " : " · ") : ""}${lt.r ?? "—"}${a.unit !== "reps" ? " " + a.unit : ""}${lt.d ? " · " + dstr(lt.d) : ""}</div>` : ""}
@@ -810,11 +821,12 @@ function drawCharts() {
 
 function viewProgram() {
   setTitle("Program");
-  const st = S.settings, sp = mode() === "split", ls = letters();
+  const sp = mode() === "split", ls = letters();
   const wk = L => { const w = prog(mode())[L];
     return `<div class="card wk"><div class="row" style="margin-bottom:8px"><div class="badge s">${L}</div><h3 class="sp">${w.name}</h3></div>
       <div class="li p"><span>${LIFTS[w.lift]}</span><span>build-up · RPE 6→9</span></div>
-      ${w.acc.map((_, i) => { const slot = slotKey(mode(), L, i), d = slotDef(slot); return `<button class="li sw" data-a="swap" data-slot="${slot}"><span>${d.pair && st.supersets ? `<b style="color:var(--acc)" aria-label="superset">┃</b> ` : ""}${esc(d.n)}${d.swapped ? ` <span class="pill">swap</span>` : ""}</span><span>${d.sets}×${esc(d.reps)} · RPE ${d.rpe} <b class="m" style="color:var(--ink)">⇄</b></span></button>`; }).join("")}
+      ${w.acc.map((_, i) => { const slot = slotKey(mode(), L, i), d = slotDef(slot); return `<button class="li sw" data-a="swap" data-slot="${slot}"><span>${d.pair && ssOn(mode(), L) ? `<b style="color:var(--acc)" aria-label="superset">┃</b> ` : ""}${esc(d.n)}${d.swapped ? ` <span class="pill">swap</span>` : ""}</span><span>${d.sets}×${esc(d.reps)} · RPE ${d.rpe} <b class="m" style="color:var(--ink)">⇄</b></span></button>`; }).join("")}
+      ${w.acc.some(a => a.pair) ? `<div class="pair ${ssOn(mode(), L) ? "on" : ""}" style="margin:8px 0">${ssRow(mode(), L).replace("these two", w.acc.map((a, i) => a.pair && esc(slotDef(slotKey(mode(), L, i)).n)).filter(Boolean).join(" + "))}</div>` : ""}
       <div class="small muted" style="margin-top:6px">Tap an exercise to swap it. Swaps stick until you change them back.</div></div>`; };
   return `${modeCard()}<div class="card"><h2 style="font-size:20px">You're on a sequence, not a schedule.</h2>
     <p class="muted" style="margin-top:8px">${ls.join(" → ")} → A … No fixed days. The only question is what's next. X is a wildcard: insert it anywhere or swap it for any session. It doesn't advance the sequence.</p>
@@ -832,7 +844,7 @@ function viewProgram() {
     <div class="li"><span>Second exposure</span><span>lighter, RPE 7–8</span></div>
     <div class="li"><span>Push / pull sets per cycle</span><span>8 / 10</span></div>
     <div class="li"><span>Squat / hinge sets per cycle</span><span>6 / 6</span></div>
-    <div class="small muted" style="margin-top:6px">Opposing muscles follow each other: rows after bench, chin-ups after press, RDLs after squats, front squats after deadlifts. ${st.supersets ? `Exercises marked <b style="color:var(--acc)">┃</b> are supersets: alternate them set by set.` : "Supersets are off, so every exercise is done as straight sets."} Counts are for the default exercises.</div></div>` : ""}
+    <div class="small muted" style="margin-top:6px">Opposing muscles follow each other: rows after bench, chin-ups after press, RDLs after squats, front squats after deadlifts. Supersets are optional. Turn them on here or during the workout to save time. Counts are for the default exercises.</div></div>` : ""}
   ${ls.map(wk).join("")}
   <div class="card wk"><div class="row" style="margin-bottom:8px"><div class="badge s x">X</div><h3 class="sp">Wildcard</h3></div>
     <div class="li"><span>Effort</span><span>RPE 6–7</span></div><div class="li"><span>Rest</span><span>90 s – 2 min</span></div>
@@ -857,8 +869,7 @@ function viewSettings() {
     <div class="set-row"><div class="t">Deload covers<small>every 6th time through</small></div><div class="seg"><button data-a="dscope" data-v="cycle" class="${st.deloadScope === "cycle" ? "on" : ""}" style="padding:0 10px">${letters().join("·")}</button><button data-a="dscope" data-v="a" class="${st.deloadScope === "a" ? "on" : ""}" style="padding:0 10px">A only</button></div></div></div>
   <div class="card"><div class="lbl" style="margin-bottom:4px">Sequence</div>
     <div class="set-row"><div class="t">Next workout</div><div class="seg">${letters().map(l => `<button data-a="setNext" data-v="${l}" class="${S.next === l ? "on" : ""}">${l}</button>`).join("")}</div></div>
-    <div class="set-row"><div class="t">A sessions done<small>sets when the next deload lands</small></div><input class="num" data-set="countA" inputmode="numeric" value="${S.counts.A}"></div>
-    ${mode() === "split" ? tog("supersets","Superset opposing pairs","off: finish one exercise before the next") : ""}</div>
+    <div class="set-row"><div class="t">A sessions done<small>sets when the next deload lands</small></div><input class="num" data-set="countA" inputmode="numeric" value="${S.counts.A}"></div></div>
   <div class="card"><div class="lbl" style="margin-bottom:4px">Gym</div>
     <div class="set-row"><div class="t">Units</div><div class="seg"><button data-a="unit" data-v="lb" class="${st.unit === "lb" ? "on" : ""}" style="padding:0 12px">lb</button><button data-a="unit" data-v="kg" class="${st.unit === "kg" ? "on" : ""}" style="padding:0 12px">kg</button></div></div>
     <div class="set-row"><div class="t">${st.unit === "kg" ? "1.25 kg" : "2.5 lb"} plates available?<small>${st.smallPlates ? `Smallest jump on the bar: ${st.unit === "kg" ? "2.5 kg" : "5 lb"}` : `No: barbell weights go up in ${st.unit === "kg" ? "5 kg" : "10 lb"} jumps (${st.unit === "kg" ? "2.5" : "5"} per side)`}</small></div><div class="seg"><button data-a="plates" data-v="1" class="${st.smallPlates ? "on" : ""}" style="padding:0 12px">Yes</button><button data-a="plates" data-v="0" class="${!st.smallPlates ? "on" : ""}" style="padding:0 12px">No</button></div></div>
@@ -973,6 +984,7 @@ const ACT = {
   mode: el => { const v = el.dataset.v; if (v === mode()) return; S.settings.mode = v;
     if (!letters().includes(S.next)) S.next = "A";
     save(); render(); toast(`${modeName()} on · next up: ${S.next}${S.active ? " · today's session is unchanged" : ""}`); },
+  ss: el => { const k = ssKey(el.dataset.m, el.dataset.l); readEditor(); S.settings.ss[k] = !S.settings.ss[k]; UI.focus = null; save(); render(); },
   setNext: el => { S.next = el.dataset.v; save(); if (el.dataset.close) closeSheet(); render(); },
   hideInstall: () => { S.hideInstall = true; save(); render(); },
   install: async () => { if (deferredPrompt) { deferredPrompt.prompt(); try { await deferredPrompt.userChoice; } catch(e) {} deferredPrompt = null; render(); } },
