@@ -2,6 +2,13 @@
 
 A phone app for the A/B/C + X barbell program. It installs from Chrome, works offline in the gym, and keeps your log on your phone.
 
+## Two program modes
+
+Switch in **Settings** or **Program**. Your top sets, accessory weights, history and deload count carry over both ways.
+
+- **ABC + X**: full body, three workouts in rotation.
+- **ABCD + X**: an upper/lower split for about four days a week. A is squat, B is bench, C is deadlift and D is overhead press. Opposing muscles are trained back to back, and you can choose to superset the smaller exercises with the switch above them.
+
 ## Put it online (one time, about 5 minutes)
 
 1. Sign in at github.com (a free account is fine).
